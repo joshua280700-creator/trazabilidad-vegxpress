@@ -1,16 +1,18 @@
 # Dashboard: Reporte Trazabilidad — VegXpress
 
 Página interactiva (un solo archivo `index.html`) que replica el dashboard de la hoja
-"Trazabilidad" del Excel, sin fórmulas ni vínculos externos: todo se calcula en la página.
+"Trazabilidad" del Excel, sin fórmulas ni vínculos externos.
 
 En vivo: https://joshua280700-creator.github.io/trazabilidad-vegxpress/
 
-## Fuente de datos
+## De dónde sale la información
 
-- Base de datos: hoja **Conc** del archivo `Trazabilidad_copia_para_pasar_a_html.xlsx`
-  (foto al 1 dic 2026). Lleva 3,214 lotes embebidos en el HTML como JSON.
-- El buscador es el **folio grande** (como la celda V1 del Excel): al cambiar el lote,
-  todo el dashboard se recalcula desde Conc.
+La página **no trae los datos adentro**. La base se sube desde la propia página:
+se elige el archivo Excel de trazabilidad (se lee solo la hoja **Conc**) o un CSV
+de esa hoja, y el dashboard se arma al momento en el navegador. La base queda
+guardada en ese navegador (localStorage), así que la próxima vez abre directo;
+en otro dispositivo hay que subirla una vez. Para actualizarla: botón
+"Cambiar base" y se sube el archivo nuevo. Nada de los datos vive en el código.
 
 ## Cómo se calcula cada dato (igual que el Excel)
 
@@ -26,12 +28,9 @@ En vivo: https://joshua280700-creator.github.io/trazabilidad-vegxpress/
   no de Conc).
 - Clientes (Empresa - Pick up): **todos** los clientes donde se usó el folio,
   es decir, todos los renglones de Conc donde Lote (columna AB) = folio,
-  con su pick up y sus cajas PT. Si en la copia no hay renglones de uso para ese
-  folio, se muestra el cliente del recibo (columna Cliente del renglón LOTE).
-  Ejemplo: el 7323 tiene 3 usos (HEB, BLNY, HEB); el 7401 no tiene renglones
-  de uso en esta copia y muestra COMBS (cliente del recibo).
-- Certificado: el de la columna CERTIFICADO de Conc; varía entre C y N según el lote
-  (7401: N, 7323: C).
+  con su pick up y sus cajas PT. Si no hay renglones de uso para ese folio,
+  se muestra el cliente del recibo (columna Cliente del renglón LOTE).
+- Certificado: el de la columna CERTIFICADO de Conc; varía entre C y N según el lote.
 
 ## Regla del semáforo (según la diferencia)
 
@@ -42,14 +41,11 @@ En vivo: https://joshua280700-creator.github.io/trazabilidad-vegxpress/
   cambiarlo al 10% del total de kilos recibidos, y hay un rango permitido
   de negativo de hasta -80.
 
-## Detalles conocidos del archivo
+## Detalles conocidos
 
 - Las celdas de defectos (Quebrado, Picado, etc.) muestran #REF! en el Excel
   (las columnas se borraron de Conc). El panel de defectos se quitó del dashboard.
-- El lote 7423 de la captura de ejemplo no tiene renglones de uso en la copia
-  enviada (el archivo vivo es más reciente); aparecerán al actualizar la base.
-
-## Actualizar la base
-
-Cuando llegue la base Conc actualizada, se regenera el `index.html`
-con los lotes nuevos y se vuelve a publicar. Nada más cambia.
+- El buscador es el **folio grande** (como la celda V1 del Excel).
+- Alternativa a futuro: conectar un Google Sheets que se alimente del Excel para
+  que la página lea la base de ahí; por ahora se sube el archivo por la página
+  porque es más simple y no depende de otra cuenta ni de permisos.
