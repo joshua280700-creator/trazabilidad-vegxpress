@@ -1,0 +1,37 @@
+# Sincroniza la hoja Conc del Excel de SharePoint a datos.json (cada hora + manual).
+# El link de descarga del Excel vive en el secreto EXCEL_DOWNLOAD_URL
+# (repo Settings -> Secrets and variables -> Actions). La página lee datos.json
+# y muestra la fecha de última actualización. Si Conc no cambió, no hay commit.
+name: Sincronizar Conc
+
+on:
+  schedule:
+    - cron: "0 * * * *" # cada hora
+  workflow_dispatch: {} # botón "Run workflow" para actualizar ahora
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar openpyxl
+        run: pip install openpyxl
+      - name: Descargar Excel desde SharePoint
+        env:
+          EXCEL_URL: ${{ secrets.EXCEL_DOWNLOAD_URL }}
+        run: curl -sL --fail -o /tmp/conc.xlsx "$EXCEL_URL"
+      - name: Extraer Conc a datos.json
+        run: python3 scripts/extract_conc.py /tmp/conc.xlsx datos.json
+      - name: Commit si Conc cambió
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add datos.json
+          git diff --cached --quiet || git commit -m "Sync Conc $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push

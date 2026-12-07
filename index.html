@@ -127,7 +127,7 @@
 
   <div class="upload" id="uploadPanel">
     <h2>📁 Sube la base de datos</h2>
-    <p>Esta página ya no trae los datos adentro. Sube el archivo Excel de trazabilidad (se lee solo la hoja <b>Conc</b>) o un CSV de esa hoja, y el dashboard se arma al momento. La base queda guardada en este navegador, así que la próxima vez abre directo sin subirla de nuevo.</p>
+    <p>La página se actualiza sola cada hora desde el Excel. Si la sincronización aún no tiene datos, sube el archivo Excel de trazabilidad (se lee solo la hoja <b>Conc</b>) o un CSV de esa hoja, y el dashboard se arma al momento. La base queda guardada en este navegador, así que la próxima vez abre directo sin subirla de nuevo.</p>
     <label class="upload-btn" for="fileInput">Elegir archivo Excel o CSV</label>
     <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden>
     <div class="drop" id="dropZone">o arrastra el archivo aquí</div>
@@ -135,7 +135,7 @@
   </div>
   <div class="basechip" id="baseChip" style="display:none">
     <span>📁 Base: <b id="baseName"></b> · <span id="baseMeta"></span></span>
-    <span><button class="mini-btn" onclick="document.getElementById('fileInput').click()">Cambiar base</button><button class="mini-btn" onclick="clearBase()">Quitar</button></span>
+    <span><button class="mini-btn" onclick="refreshDatos()">↻ Recargar datos</button><button class="mini-btn" onclick="openSync()" title="Abre GitHub para correr la sincronización (tarda 1-2 minutos); luego pulsa Recargar datos">Actualizar ahora ↗</button><button class="mini-btn" onclick="document.getElementById('fileInput').click()">Cambiar base</button><button class="mini-btn" onclick="clearBase()">Quitar</button></span>
   </div>
   <div id="dashboard" style="display:none">
   <div class="kpis">
@@ -218,7 +218,7 @@
   </div>
 
   <button class="btn" onclick="window.print()">🖨️ Imprimir / guardar en PDF</button>
-  <p class="foot">Base de datos: hoja “Conc”, subida desde la página y guardada en este navegador · <span id="lotCount"></span> · Sin fórmulas ni vínculos externos: todo se calcula en la página.<br>
+  <p class="foot">Base de datos: hoja “Conc”, sincronizada automáticamente cada hora desde el Excel · <span id="lotCount"></span> · <span id="lastSync"></span> · Sin fórmulas ni vínculos externos: todo se calcula en la página.<br>
   Inventario actual se toma como 0 Kg (en el Excel sale del archivo de inventarios, no de Conc). La diferencia se calcula como Kg recibidos − (Total original + Disposiciones).</p>
 </div>
 </div>
@@ -353,9 +353,11 @@ function buildSummaries(rows){
   const byL = {}, byF = {}, disp = {}, last = {}, clients = {};
   const upd = (o,k,v)=>{ if(k==null||k===''||!v) return; if(!o[k]||v>o[k]) o[k]=v; };
   for (const r of rows){
-    if (!r || r[COLS.lot]==null || r[COLS.lot]==='') continue;
+    if (!r) continue;
     const a = r[COLS.lot], n = r[COLS.folio];
-    if (!(a in byL)) byL[a]=r;
+    // El renglón puede ser solo de uso/disposición (sin LOTE en col A): igual aporta
+    // sus clientes, disposiciones y fechas. Solo el registro por lote/folio exige su clave.
+    if (a!=null && a!=='' && !(a in byL)) byL[a]=r;
     if (n!=null && n!=='' && !(n in byF)) byF[n]=r;
     const hc = num(r[COLS.histCant]);
     if (r[COLS.histFolio]!=null && r[COLS.histFolio]!=='' && hc!=null) disp[r[COLS.histFolio]] = (disp[r[COLS.histFolio]]||0)+hc;
@@ -384,6 +386,7 @@ function setData(lots, meta){
   DATA = lots; byLot = {};
   DATA.forEach(r => { byLot[r[0]] = r; });
   $('lotCount').textContent = DATA.length.toLocaleString('es-MX') + ' lotes en la base Conc';
+  $('lastSync').textContent = meta && meta.when ? meta.when : '';
   $('baseName').textContent = meta && meta.name ? meta.name : 'base cargada';
   $('baseMeta').textContent = (meta && meta.when ? meta.when + ' · ' : '') + DATA.length.toLocaleString('es-MX') + ' lotes';
   $('uploadPanel').style.display = 'none';
@@ -400,8 +403,8 @@ function clearBase(){
   DATA = []; byLot = {};
   $('dashboard').style.display = 'none';
   $('baseChip').style.display = 'none';
-  $('uploadPanel').style.display = '';
-  $('uploadStatus').textContent = 'Base quitada. Sube otra para seguir.';
+  $('uploadStatus').textContent = 'Base manual quitada. Cargando la sincronizada…';
+  boot();
 }
 function parseCSV(text){
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim() !== '');
@@ -430,7 +433,7 @@ function handleFile(file){
     try {
       const lots = buildSummaries(rows);
       if (!lots.length){ $('uploadStatus').textContent = 'No encontré renglones con LOTE en la hoja Conc. Revisa el archivo.'; return; }
-      const meta = { name: file.name, when: new Date().toLocaleDateString('es-MX') };
+      const meta = { name: file.name, when: 'Subido ' + new Date().toLocaleString('es-MX', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }), ts: Date.now() };
       saveBase(lots, meta);
       setData(lots, meta);
       $('uploadStatus').textContent = '';
@@ -459,17 +462,66 @@ const dz = $('dropZone');
 ['dragover','dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
 ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
 dz.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
-(function init(){
+/* ---- Sincronización automática: datos.json (GitHub Actions, cada hora) ---- */
+const DATOS_URL = 'datos.json';
+const SYNC_URL = 'https://github.com/joshua280700-creator/trazabilidad-vegxpress/actions/workflows/sync.yml';
+function fmtWhen(iso){
   try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (raw){
-      const saved = JSON.parse(raw);
-      if (saved && saved.lots && saved.lots.length){ setData(saved.lots, saved.meta); return; }
-    }
-  } catch(e){}
-  $('dashboard').style.display = 'none';
-  $('uploadPanel').style.display = '';
-})();
+    const d = new Date(iso);
+    if (isNaN(d)) return null;
+    return 'Actualizado ' + d.toLocaleString('es-MX', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  } catch(e){ return null; }
+}
+async function loadDatos(bust){
+  try {
+    const url = bust ? DATOS_URL + '?v=' + Date.now() : DATOS_URL;
+    const res = await fetch(url, { cache: bust ? 'no-store' : 'default' });
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (!d || !Array.isArray(d.rows) || !d.rows.length) return null;
+    return d;
+  } catch(e){ return null; }
+}
+function metaFromDatos(d){
+  const when = fmtWhen(d.generated_at);
+  return { name: 'Conc · sincronización automática', when: when || 'sin fecha', ts: Date.parse(d.generated_at) || 0 };
+}
+async function refreshDatos(){
+  const old = $('baseMeta').textContent;
+  $('baseMeta').textContent = 'Recargando datos…';
+  const d = await loadDatos(true);
+  if (!d){ $('baseMeta').textContent = old; alert('No se pudo recargar. Revisa tu conexión.'); return; }
+  const lots = buildSummaries(d.rows);
+  const meta = metaFromDatos(d);
+  saveBase(lots, meta);
+  setData(lots, meta);
+}
+function openSync(){ window.open(SYNC_URL, '_blank'); }
+async function boot(){
+  const auto = await loadDatos(false);
+  let saved = null;
+  try { const raw = localStorage.getItem(LS_KEY); if (raw) saved = JSON.parse(raw); } catch(e){}
+  const autoTs = auto ? (Date.parse(auto.generated_at) || 0) : 0;
+  const savedTs = (saved && saved.meta && saved.meta.ts) || 0;
+  // gana la base más reciente: la sincronizada o la subida a mano
+  if (auto && autoTs >= savedTs){
+    const lots = buildSummaries(auto.rows);
+    const meta = metaFromDatos(auto);
+    saveBase(lots, meta);
+    setData(lots, meta);
+  } else if (saved && saved.lots && saved.lots.length){
+    setData(saved.lots, saved.meta);
+  } else if (auto){
+    const lots = buildSummaries(auto.rows);
+    const meta = metaFromDatos(auto);
+    saveBase(lots, meta);
+    setData(lots, meta);
+  } else {
+    $('dashboard').style.display = 'none';
+    $('uploadPanel').style.display = '';
+  }
+}
+(function init(){ boot(); })();
 </script>
 </body>
 </html>
