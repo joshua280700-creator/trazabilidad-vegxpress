@@ -267,10 +267,10 @@ function render(lot) {
   $('proveedor').textContent = (prov || '—').trim();
   const cl = (clients && clients.length) ? clients : (cliente ? [[cliente, pickup, null, null]] : []);
   $('clientList').innerHTML = cl.length
-    ? cl.map(c => `<div class="row"><span>${esc(c[0])}</span><b>${esc(c[1]) || '—'}${c[2] != null ? ' · ' + fmt(c[2]) + ' cjas' : ''}</b></div>`).join('')
+    ? cl.map(c => `<div class="row"><span>${esc(c[0])}</span><b>${esc(c[1]) || '—'}${c[2] != null ? ' · ' + fmt(c[2]) + ' cjas' : ''}${c[4] > 1 ? ' (×' + c[4] + ' iguales en Conc)' : ''}</b></div>`).join('')
     : '<div class="row"><span>Sin clientes registrados</span><b>—</b></div>';
   $('clientNote').textContent = (clients && clients.length)
-    ? 'Todos los clientes donde se usó este folio (base Conc). En el Excel estas celdas muestran #REF!.'
+    ? 'Todos los clientes donde se usó este folio (base Conc). Los renglones idénticos en Conc se agrupan en uno solo y se suman sus cajas. En el Excel estas celdas muestran #REF!.'
     : 'En esta copia no hay renglones de uso para este folio; se muestra el cliente del recibo.';
   $('calIniVal').textContent = ci != null ? ci : '—';
   $('calFinVal').textContent = ca != null ? ca : '—';
@@ -363,7 +363,21 @@ function buildSummaries(rows){
     if (r[COLS.histFolio]!=null && r[COLS.histFolio]!=='' && hc!=null) disp[r[COLS.histFolio]] = (disp[r[COLS.histFolio]]||0)+hc;
     upd(last, r[COLS.lote2], toISODate(r[COLS.fecha2]));
     upd(last, r[COLS.histFolio], toISODate(r[COLS.histFecha]));
-    if (r[COLS.lote2]!=null && r[COLS.lote2]!=='') (clients[r[COLS.lote2]] = clients[r[COLS.lote2]]||[]).push([r[COLS.cliente]||null, r[COLS.pickup]||null, cleanNum(num(r[COLS.cajas])), r[COLS.tipoCja]||null]);
+    if (r[COLS.lote2]!=null && r[COLS.lote2]!=='') {
+      // Conc trae a veces el mismo uso repetido tal cual (misma fecha, cliente,
+      // pick up, tipo y cajas, p. ej. el 7423: 6 veces TAXCO / E-5750 / 12 cjas).
+      // Mostrarlo 6 veces se lee como error, así que los renglones idénticos
+      // se agrupan en uno solo y se suman las cajas; los usos distintos
+      // (otro pick up, otra fecha u otras cajas) siguen en líneas aparte.
+      // c = [cliente, pickup, cajasTotales, tipoCja, veces, fecha]
+      const arr = (clients[r[COLS.lote2]] = clients[r[COLS.lote2]]||[]);
+      const f2 = toISODate(r[COLS.fecha2]);
+      const cj = cleanNum(num(r[COLS.cajas]));
+      const key = [f2, r[COLS.cliente]||'', r[COLS.pickup]||'', r[COLS.tipoCja]||'', cj].join('|');
+      const ex = arr.find(c => c[5] === key);
+      if (ex) { ex[2] = cleanNum((ex[2]||0) + (cj||0)); ex[4] += 1; }
+      else arr.push([r[COLS.cliente]||null, r[COLS.pickup]||null, cj, r[COLS.tipoCja]||null, 1, key]);
+    }
   }
   const out = [];
   for (const lot of Object.keys(byL)){
