@@ -135,7 +135,7 @@
   </div>
   <div class="basechip" id="baseChip" style="display:none">
     <span>📁 Base: <b id="baseName"></b> · <span id="baseMeta"></span></span>
-    <span><button class="mini-btn" onclick="refreshDatos()">↻ Recargar datos</button><button class="mini-btn" onclick="openSync()" title="Abre GitHub para correr la sincronización (tarda 1-2 minutos); luego pulsa Recargar datos">Actualizar ahora ↗</button><button class="mini-btn" onclick="document.getElementById('fileInput').click()">Cambiar base</button><button class="mini-btn" onclick="clearBase()">Quitar</button></span>
+    <span><button class="mini-btn" onclick="updateNow()">Actualizar ahora</button><button class="mini-btn" onclick="document.getElementById('fileInput').click()">Cambiar base</button><button class="mini-btn" onclick="clearBase()">Quitar</button></span>
   </div>
   <div id="dashboard" style="display:none">
   <div class="kpis">
@@ -218,7 +218,7 @@
   </div>
 
   <button class="btn" onclick="window.print()">🖨️ Imprimir / guardar en PDF</button>
-  <p class="foot">Base de datos: hoja “Conc”, sincronizada automáticamente cada hora desde el Excel · <span id="lotCount"></span> · <span id="lastSync"></span> · Sin fórmulas ni vínculos externos: todo se calcula en la página.<br>
+  <p class="foot">Base de datos: hoja “Conc”, sincronizada automáticamente cada hora desde el Excel · <span id="lotCount"></span> · <span id="lastSync"></span> · El botón Actualizar ahora descarga el Excel en vivo al momento, sin salir de la página. · Sin fórmulas ni vínculos externos: todo se calcula en la página. · <a href="https://github.com/joshua280700-creator/trazabilidad-vegxpress/actions/workflows/sync.yml" target="_blank" rel="noopener" style="color:#5c6f63">sincronización (admin)</a><br>
   Inventario actual se toma como 0 Kg (en el Excel sale del archivo de inventarios, no de Conc). La diferencia se calcula como Kg recibidos − (Total original + Disposiciones).</p>
 </div>
 </div>
@@ -464,7 +464,6 @@ const dz = $('dropZone');
 dz.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
 /* ---- Sincronización automática: datos.json (GitHub Actions, cada hora) ---- */
 const DATOS_URL = 'datos.json';
-const SYNC_URL = 'https://github.com/joshua280700-creator/trazabilidad-vegxpress/actions/workflows/sync.yml';
 function fmtWhen(iso){
   try {
     const d = new Date(iso);
@@ -486,17 +485,43 @@ function metaFromDatos(d){
   const when = fmtWhen(d.generated_at);
   return { name: 'Conc · sincronización automática', when: when || 'sin fecha', ts: Date.parse(d.generated_at) || 0 };
 }
-async function refreshDatos(){
+/* ---- Actualizar ahora: descarga el Excel en vivo directo desde la página ---- */
+/* El link es de solo ver y SharePoint permite leerlo desde el navegador, así que
+   el botón ya no necesita ir a GitHub. Si no se puede bajar el Excel en vivo,
+   usa la base sincronizada (datos.json). */
+const LIVE_XLSX_URL = 'https://vegxpresssadecv-my.sharepoint.com/personal/capturaop_vegxpress-tijerina_com_mx/_layouts/15/download.aspx?share=IQBdtgOwuahZRas9BuTCyfqmAefjt4yayIsZr1aP82Pf1Vc';
+async function updateNow(){
   const old = $('baseMeta').textContent;
-  $('baseMeta').textContent = 'Recargando datos…';
-  const d = await loadDatos(true);
-  if (!d){ $('baseMeta').textContent = old; alert('No se pudo recargar. Revisa tu conexión.'); return; }
-  const lots = buildSummaries(d.rows);
-  const meta = metaFromDatos(d);
-  saveBase(lots, meta);
-  setData(lots, meta);
+  $('baseMeta').textContent = 'Actualizando desde el Excel en vivo…';
+  try {
+    if (typeof XLSX === 'undefined') throw new Error('no-xlsx');
+    const res = await fetch(LIVE_XLSX_URL);
+    if (!res.ok) throw new Error('http-' + res.status);
+    const buf = await res.arrayBuffer();
+    const wb = XLSX.read(buf, { type:'array', cellDates:true });
+    const name = wb.SheetNames.find(n => n.toLowerCase() === 'conc') || wb.SheetNames[0];
+    let rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header:1, raw:true, defval:null });
+    const hi = rows.findIndex(r => r && String(r[0]||'').trim().toUpperCase() === 'LOTE');
+    if (hi >= 0) rows = rows.slice(hi+1);
+    const lots = buildSummaries(rows);
+    if (!lots.length) throw new Error('sin-lotes');
+    const meta = { name: 'Conc · Excel en vivo', when: 'Actualizado ' + new Date().toLocaleString('es-MX', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }), ts: Date.now() };
+    saveBase(lots, meta);
+    setData(lots, meta);
+    return;
+  } catch(e){
+    const d = await loadDatos(true);
+    if (d){
+      const lots = buildSummaries(d.rows);
+      const meta = metaFromDatos(d);
+      saveBase(lots, meta);
+      setData(lots, meta);
+      return;
+    }
+    $('baseMeta').textContent = old;
+    alert('No se pudo conectar con el Excel en vivo. Intenta de nuevo o espera la actualización automática de cada hora.');
+  }
 }
-function openSync(){ window.open(SYNC_URL, '_blank'); }
 async function boot(){
   const auto = await loadDatos(false);
   let saved = null;
