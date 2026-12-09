@@ -370,9 +370,13 @@ function buildSummaries(rows){
     if (!r) continue;
     const a = r[COLS.lot], n = r[COLS.folio];
     // Inventario actual: viene en las columnas AH (folio) y AI (cantidad, inventario inicial)
-    // de Conc; es una tabla de consulta por folio (el folio en AH es el lote al que pertenece).
+    // de Conc; es una tabla de consulta por folio. Los folios con decimal (.1, .2, .3...)
+    // se SUMAN a su folio original: el 7444.1 se suma al 7444, el 7442.1 al 7442, etc.
     const ivF = num(r[COLS.invFolio]), ivC = num(r[COLS.invCant]);
-    if (ivF != null && ivC != null && !(ivF in inv)) inv[ivF] = ivC;
+    if (ivF != null && ivC != null) {
+      const base = Math.floor(ivF);
+      inv[base] = (inv[base] || 0) + ivC;
+    }
     // El renglón puede ser solo de uso/disposición (sin LOTE en col A): igual aporta
     // sus clientes, disposiciones y fechas. Solo el registro por lote/folio exige su clave.
     if (a!=null && a!=='' && !(a in byL)) byL[a]=r;
