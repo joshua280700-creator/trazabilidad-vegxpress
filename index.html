@@ -267,8 +267,8 @@ function pieSVG(vals) {
 function render(lot) {
   const r = byLot[lot];
   if (!r) { alert('El lote ' + lot + ' no está en la base Conc.'); return; }
-  // r: [lot, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif]
-  const [L, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif, clients] = r;
+  // r: [lot, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif, clients, rendPct]
+  const [L, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif, clients, rendPct] = r;
   $('folioInput').value = L;
   currentLot = L;
   $('fechaRecibo').textContent = fmtDate(fecha);
@@ -296,9 +296,9 @@ function render(lot) {
   $('pctHo').textContent = pH.toFixed(2) + '%';
   $('pctMe').textContent = pM.toFixed(2) + '%';
   $('pctPt').textContent = pP.toFixed(2) + '%';
-  // % Rendimiento (PT / Total original) junto a Calidad final
-  $('pctRendVal').textContent = (hasProd && pt != null) ? pP.toFixed(2) + '%' : '—';
-  $('pctRendBar').style.height = (hasProd && pt != null ? Math.min(pP, 100) / 100 * 118 : 0) + 'px';
+  // % Rendimiento: el que ya trae Conc (columna X, % PT). Sin operaciones: se muestra tal cual.
+  $('pctRendVal').textContent = rendPct != null ? rendPct.toFixed(2) + '%' : '—';
+  $('pctRendBar').style.height = (rendPct != null ? Math.min(rendPct, 100) / 100 * 118 : 0) + 'px';
   $('pieSvg').innerHTML = pieSVG([['2DA', p2, '#0e7490'], ['HOSCO', pH, '#dc2626'], ['MERMA', pM, '#eab308'], ['PT', pP, '#16a34a']]);
   $('tile2da').textContent = d2 != null ? fmt(d2) + ' Kg' : '—';
   $('tileHo').textContent = ho != null ? fmt(ho) + ' Kg' : '—';
@@ -347,8 +347,8 @@ input.addEventListener('blur', () => { setTimeout(() => { if (!byLot[parseInt(in
 document.addEventListener('click', e => { if (!e.target.closest('.folio-wrap')) sug.style.display = 'none'; });
 
 /* ---- Base de datos: se sube por la página (Excel/CSV) y se guarda en el navegador ---- */
-const LS_KEY = 'trazabilidad-base-v1';
-const COLS = { lot:0, fecha:1, cert:2, prov:3, ci:4, ca:5, histFecha:7, histFolio:8, histCant:10, folio:13, prod:14, d2:15, ho:16, me:17, pt:18, tot:19, kg:24, fecha2:26, lote2:27, cliente:28, tipoCja:29, cajas:30, pickup:31 };
+const LS_KEY = 'trazabilidad-base-v2';
+const COLS = { lot:0, fecha:1, cert:2, prov:3, ci:4, ca:5, histFecha:7, histFolio:8, histCant:10, folio:13, prod:14, d2:15, ho:16, me:17, pt:18, tot:19, pctPt:23, kg:24, fecha2:26, lote2:27, cliente:28, tipoCja:29, cajas:30, pickup:31 };
 function num(v){ if (v==null||v==='') return null; if (typeof v==='number') return isFinite(v)?v:null; if (typeof v==='boolean') return null; const t = String(v).replace(/[^0-9.,-]/g,'').replace(/,(?=\d{3}(\D|$))/g,'').replace(',', '.'); const n = parseFloat(t); return isNaN(n)?null:n; }
 function toISODate(v){
   if (v==null||v==='') return null;
@@ -401,10 +401,14 @@ function buildSummaries(rows){
     let dias = null;
     if (fecha && lastD) dias = Math.round((new Date(lastD)-new Date(fecha))/86400000);
     const dif = (kg!=null && tot!=null) ? kg-(tot+d) : null;
+    // % Rendimiento: viene ya calculado en Conc, columna X (% PT, en decimal).
+    // La página NO lo calcula (no divide PT / Total); solo lo pasa a porcentaje para mostrarlo.
+    const pctPtRaw = n ? num(n[COLS.pctPt]) : null;
+    const pctPt = pctPtRaw != null ? cleanNum(pctPtRaw * 100) : null;
     out.push([+lot, fecha, a[COLS.prov]||null, a[COLS.cert]||null, cleanNum(num(a[COLS.ci])), cleanNum(num(a[COLS.ca])),
       a[COLS.cliente]||null, a[COLS.pickup]||null, n?n[COLS.prod]:null,
       n?cleanNum(num(n[COLS.d2])):null, n?cleanNum(num(n[COLS.ho])):null, n?cleanNum(num(n[COLS.me])):null, n?cleanNum(num(n[COLS.pt])):null,
-      cleanNum(tot), cleanNum(kg), cleanNum(d), lastD, dias, cleanNum(dif), clients[lot]||[]]);
+      cleanNum(tot), cleanNum(kg), cleanNum(d), lastD, dias, cleanNum(dif), clients[lot]||[], pctPt]);
   }
   out.sort((x,y)=> String(y[1]||'').localeCompare(String(x[1]||'')));
   return out;
