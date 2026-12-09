@@ -162,10 +162,11 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
 
   <div class="cal">
     <div class="panel">
-      <h3>Calidad inicial &nbsp;&nbsp;·&nbsp;&nbsp; Calidad final</h3>
+      <h3>Calidad inicial &nbsp;&nbsp;·&nbsp;&nbsp; Calidad final &nbsp;&nbsp;·&nbsp;&nbsp; % Rendimiento</h3>
       <div class="bars">
         <div class="bcol"><div class="val" id="calIniVal">—</div><div class="bar" id="calIniBar" style="height:0px"></div><div class="nm">INICIAL</div></div>
         <div class="bcol"><div class="val" id="calFinVal">—</div><div class="bar" id="calFinBar" style="height:0px"></div><div class="nm">FINAL</div></div>
+        <div class="bcol"><div class="val" id="pctRendVal">—</div><div class="bar" id="pctRendBar" style="height:0px;background:#16a34a"></div><div class="nm">RENDIMIENTO</div></div>
       </div>
     </div>
     <div class="panel">
@@ -295,6 +296,9 @@ function render(lot) {
   $('pctHo').textContent = pH.toFixed(2) + '%';
   $('pctMe').textContent = pM.toFixed(2) + '%';
   $('pctPt').textContent = pP.toFixed(2) + '%';
+  // % Rendimiento (PT / Total original) junto a Calidad final
+  $('pctRendVal').textContent = (hasProd && pt != null) ? pP.toFixed(2) + '%' : '—';
+  $('pctRendBar').style.height = (hasProd && pt != null ? Math.min(pP, 100) / 100 * 118 : 0) + 'px';
   $('pieSvg').innerHTML = pieSVG([['2DA', p2, '#0e7490'], ['HOSCO', pH, '#dc2626'], ['MERMA', pM, '#eab308'], ['PT', pP, '#16a34a']]);
   $('tile2da').textContent = d2 != null ? fmt(d2) + ' Kg' : '—';
   $('tileHo').textContent = ho != null ? fmt(ho) + ' Kg' : '—';
