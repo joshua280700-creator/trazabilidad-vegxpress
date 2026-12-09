@@ -236,7 +236,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
 <script>
 let DATA = [];
 let byLot = {};
-const fmt = n => (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toLocaleString('es-MX');
+const fmt = n => (n === null || n === undefined || isNaN(n)) ? '—' : Math.round(Number(n)).toLocaleString('es-MX');
 const fmtDate = s => { if (!s) return '—'; const p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -409,13 +409,16 @@ function buildSummaries(rows){
     const tot = n?num(n[COLS.tot]):null, kg = n?num(n[COLS.kg]):null;
     let dias = null;
     if (fecha && lastD) dias = Math.round((new Date(lastD)-new Date(fecha))/86400000);
-    const dif = (kg!=null && tot!=null) ? kg-(tot+d) : null;
+    // Inventario actual (inventario inicial) por folio, de las columnas AH/AI de Conc.
+    const invActual = inv[+lot] != null ? cleanNum(inv[+lot]) : null;
+    // La Diferencia SÍ resta el inventario actual, como en el Excel:
+    // Kg − (Total original + Inv actual + Disposiciones).
+    const invVal = invActual != null ? invActual : 0;
+    const dif = (kg!=null && tot!=null) ? kg-(tot+d+invVal) : null;
     // % Rendimiento: viene ya calculado en Conc, columna X (% PT, en decimal).
     // La página NO lo calcula (no divide PT / Total); solo lo pasa a porcentaje para mostrarlo.
     const pctPtRaw = n ? num(n[COLS.pctPt]) : null;
     const pctPt = pctPtRaw != null ? cleanNum(pctPtRaw * 100) : null;
-    // Inventario actual (inventario inicial) por folio, de las columnas AH/AI de Conc.
-    const invActual = inv[+lot] != null ? cleanNum(inv[+lot]) : null;
     out.push([+lot, fecha, a[COLS.prov]||null, a[COLS.cert]||null, cleanNum(num(a[COLS.ci])), cleanNum(num(a[COLS.ca])),
       a[COLS.cliente]||null, a[COLS.pickup]||null, n?n[COLS.prod]:null,
       n?cleanNum(num(n[COLS.d2])):null, n?cleanNum(num(n[COLS.ho])):null, n?cleanNum(num(n[COLS.me])):null, n?cleanNum(num(n[COLS.pt])):null,
