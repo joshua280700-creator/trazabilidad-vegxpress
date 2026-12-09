@@ -258,7 +258,7 @@ function pieSVG(vals) {
     out += `<path d="M${cx},${cy} L${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${large} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${col}"/>`;
     const mid = (a + sweep / 2) * Math.PI / 180;
     const lx = cx + 52 * Math.cos(mid), ly = cy + 52 * Math.sin(mid);
-    if (v / total >= 0.08) out += `<text x="${lx.toFixed(0)}" y="${(ly + 4).toFixed(0)}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${(v).toFixed(2)}%</text>`;
+    if (v / total >= 0.08) out += `<text x="${lx.toFixed(0)}" y="${(ly + 4).toFixed(0)}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${Math.round(v)}%</text>`;
     a += sweep;
   });
   return out;
@@ -292,13 +292,14 @@ function render(lot) {
   const pH = hasProd && ho != null ? ho / tot * 100 : 0;
   const pM = hasProd && me != null ? me / tot * 100 : 0;
   const pP = hasProd && pt != null ? pt / tot * 100 : 0;
-  $('pct2da').textContent = p2.toFixed(2) + '%';
-  $('pctHo').textContent = pH.toFixed(2) + '%';
-  $('pctMe').textContent = pM.toFixed(2) + '%';
-  $('pctPt').textContent = pP.toFixed(2) + '%';
-  // % Rendimiento: el que ya trae Conc (columna X, % PT). Sin operaciones: se muestra tal cual.
-  $('pctRendVal').textContent = rendPct != null ? rendPct.toFixed(2) + '%' : '—';
-  $('pctRendBar').style.height = (rendPct != null ? Math.min(rendPct, 100) / 100 * 118 : 0) + 'px';
+  $('pct2da').textContent = Math.round(p2) + '%';
+  $('pctHo').textContent = Math.round(pH) + '%';
+  $('pctMe').textContent = Math.round(pM) + '%';
+  $('pctPt').textContent = Math.round(pP) + '%';
+  // % Rendimiento: el que ya trae Conc (columna X, % PT). Sin operaciones: se muestra tal cual, redondeado a entero (sin decimales).
+  const rendRound = rendPct != null ? Math.round(rendPct) : null;
+  $('pctRendVal').textContent = rendRound != null ? rendRound + '%' : '—';
+  $('pctRendBar').style.height = (rendRound != null ? Math.min(rendRound, 100) / 100 * 118 : 0) + 'px';
   $('pieSvg').innerHTML = pieSVG([['2DA', p2, '#0e7490'], ['HOSCO', pH, '#dc2626'], ['MERMA', pM, '#eab308'], ['PT', pP, '#16a34a']]);
   $('tile2da').textContent = d2 != null ? fmt(d2) + ' Kg' : '—';
   $('tileHo').textContent = ho != null ? fmt(ho) + ' Kg' : '—';
