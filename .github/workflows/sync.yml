@@ -1,4 +1,4 @@
-# Sincroniza la hoja Conc del Excel de SharePoint a datos.json (cada hora + manual).
+# Sincroniza la hoja Conc del Excel de SharePoint a datos.json (cada 2 horas + manual).
 # El link de descarga del Excel vive en el secreto EXCEL_DOWNLOAD_URL
 # (repo Settings -> Secrets and variables -> Actions). La página lee datos.json
 # y muestra la fecha de última actualización. Si Conc no cambió, no hay commit.
@@ -6,7 +6,7 @@ name: Sincronizar Conc
 
 on:
   schedule:
-    - cron: "0 * * * *" # cada hora
+    - cron: "17 */2 * * *" # cada 2 horas, al minuto 17 (fuera del pico del minuto 0)
   workflow_dispatch: {} # botón "Run workflow" para actualizar ahora
 
 permissions:
