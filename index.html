@@ -327,7 +327,7 @@ function render(lot) {
   const maxDef = defs.length ? defs[0][1] : 0;
   $('defectosList').innerHTML = defs.length ? defs.map(d =>
     `<div style="margin:8px 2px"><div style="display:flex;justify-content:space-between;font-size:15px"><span>${esc(d[0])}</span><b>${Number(d[1]).toFixed(1)}%</b></div>` +
-    `<div style="height:14px;background:#e3e9e6;border-radius:7px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${maxDef ? Math.max(4, d[1] / maxDef * 100) : 0}%;background:#c62828;border-radius:7px"></div></div></div>`).join('')
+    `<div style="height:14px;background:#e3e9e6;border-radius:7px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${maxDef ? Math.max(4, d[1] / maxDef * 100) : 0}%;background:#0f766e;border-radius:7px"></div></div></div>`).join('')
     : '<p style="color:#5c6f63;font-size:14px;margin:4px 0">Sin datos de defectos en la hoja.</p>';
   $('diasFecha').textContent = fmtDate(last);
   $('diasNum').textContent = dias != null ? dias + (dias === 1 ? ' día' : ' días') : '—';
