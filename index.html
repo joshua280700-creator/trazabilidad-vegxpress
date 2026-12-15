@@ -179,6 +179,11 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     </div>
   </div>
 
+  <div class="panel" id="defectosPanel" style="display:none;margin-bottom:10px">
+    <h3>Defectos más presentes</h3>
+    <div id="defectosList"></div>
+  </div>
+
   <div class="banner"><b>Area de producción</b><span>Análisis de rendimientos, porcentajes y cantidades</span></div>
 
   <div class="prod">
@@ -228,8 +233,8 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   </div>
 
   <button class="btn" onclick="window.print()">🖨️ Imprimir / guardar en PDF</button>
-  <p class="foot">Base de datos: hoja “Conc”, sincronizada automáticamente cada hora desde el Excel · <span id="lotCount"></span> · <span id="lastSync"></span> · El botón Actualizar ahora descarga el Excel en vivo al momento, sin salir de la página. · Sin fórmulas ni vínculos externos: todo se calcula en la página. · <a href="https://github.com/joshua280700-creator/trazabilidad-vegxpress/actions/workflows/sync.yml" target="_blank" rel="noopener" style="color:#5c6f63">sincronización (admin)</a><br>
-  Inventario actual se toma como 0 Kg (en el Excel sale del archivo de inventarios, no de Conc). La diferencia se calcula como Kg recibidos − (Total original + Disposiciones).</p>
+  <p class="foot">Base de datos: hoja “Conc”, sincronizada automáticamente cada 2 horas desde el Excel · <span id="lotCount"></span> · <span id="lastSync"></span> · El botón Actualizar ahora descarga el Excel en vivo al momento, sin salir de la página. · Sin fórmulas ni vínculos externos: todo se calcula en la página. · <a href="https://github.com/joshua280700-creator/trazabilidad-vegxpress/actions/workflows/sync.yml" target="_blank" rel="noopener" style="color:#5c6f63">sincronización (admin)</a><br>
+  Inventario actual sale de las columnas AH/AI de Conc (inventario inicial; los folios con decimal se suman a su folio original). La diferencia se calcula como Kg recibidos − (Total original + Inv actual + Disposiciones).</p>
 </div>
 </div>
 
@@ -268,7 +273,7 @@ function render(lot) {
   const r = byLot[lot];
   if (!r) { alert('El lote ' + lot + ' no está en la base Conc.'); return; }
   // r: [lot, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif, clients, rendPct, invActual]
-  const [L, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif, clients, rendPct, invActual] = r;
+  const [L, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif, clients, rendPct, invActual, defectos] = r;
   $('folioInput').value = L;
   currentLot = L;
   $('fechaRecibo').textContent = fmtDate(fecha);
@@ -314,6 +319,15 @@ function render(lot) {
   $('tlY').className = st === 'yellow' ? 'on-y' : '';
   $('tlG').className = st === 'green' ? 'on-g' : '';
   $('semaEstado').textContent = st === 'red' ? 'Rojo · nos excedimos' : st === 'yellow' ? 'Amarillo · quedamos cortos' : st === 'green' ? 'Verde · todo bien' : 'Sin datos de diferencia';
+  // Observación 3 (borrador): top 3 defectos del lote en pantalla, desde AL:AS de Conc
+  // (mismo renglón del lote; la búsqueda por lote ya la hace la fórmula en Conc).
+  // La página no calcula porcentajes: ordena los que ya trae Conc. 1 decimal,
+  // se oculta si no hay datos y se ignoran valores imposibles (>100%, p. ej. 6060).
+  const defs = (defectos || []).filter(d => d && d[1] != null && d[1] > 0 && d[1] <= 100)
+    .sort((x, y) => y[1] - x[1]).slice(0, 3);
+  $('defectosPanel').style.display = defs.length ? '' : 'none';
+  $('defectosList').innerHTML = defs.map(d =>
+    `<div class="row"><span>${esc(d[0])}</span><b>${Number(d[1]).toFixed(1)}%</b></div>`).join('');
   $('diasFecha').textContent = fmtDate(last);
   $('diasNum').textContent = dias != null ? dias + (dias === 1 ? ' día' : ' días') : '—';
   document.title = 'Dashboard: Reporte Trazabilidad · Lote ' + L + ' · VegXpress';
@@ -348,8 +362,8 @@ input.addEventListener('blur', () => { setTimeout(() => { if (!byLot[parseInt(in
 document.addEventListener('click', e => { if (!e.target.closest('.folio-wrap')) sug.style.display = 'none'; });
 
 /* ---- Base de datos: se sube por la página (Excel/CSV) y se guarda en el navegador ---- */
-const LS_KEY = 'trazabilidad-base-v2';
-const COLS = { lot:0, fecha:1, cert:2, prov:3, ci:4, ca:5, histFecha:7, histFolio:8, histCant:10, folio:13, prod:14, d2:15, ho:16, me:17, pt:18, tot:19, pctPt:23, kg:24, fecha2:26, lote2:27, cliente:28, tipoCja:29, cajas:30, pickup:31, invFolio:33, invCant:34 };
+const LS_KEY = 'trazabilidad-base-v3';
+const COLS = { lot:0, fecha:1, cert:2, prov:3, ci:4, ca:5, histFecha:7, histFolio:8, histCant:10, folio:13, prod:14, d2:15, ho:16, me:17, pt:18, tot:19, pctPt:23, kg:24, fecha2:26, lote2:27, cliente:28, tipoCja:29, cajas:30, pickup:31, invFolio:33, invCant:34, defIni:37 };
 function num(v){ if (v==null||v==='') return null; if (typeof v==='number') return isFinite(v)?v:null; if (typeof v==='boolean') return null; const t = String(v).replace(/[^0-9.,-]/g,'').replace(/,(?=\d{3}(\D|$))/g,'').replace(',', '.'); const n = parseFloat(t); return isNaN(n)?null:n; }
 function toISODate(v){
   if (v==null||v==='') return null;
@@ -363,6 +377,7 @@ function toISODate(v){
   const d = new Date(s); return isNaN(d)?null:d.toISOString().slice(0,10);
 }
 function cleanNum(v){ if (v==null) return null; const n = +v; return isFinite(n) ? (Number.isInteger(n)?n:Math.round(n*100)/100) : null; }
+const DEFECTOS = ['Quebrado o Rev', 'Picado', 'Pudrición', 'Punta Dañada', 'Llaga', 'Grieta', 'Arrugado', 'Cocido'];
 function buildSummaries(rows){
   const byL = {}, byF = {}, disp = {}, last = {}, clients = {}, inv = {};
   const upd = (o,k,v)=>{ if(k==null||k===''||!v) return; if(!o[k]||v>o[k]) o[k]=v; };
@@ -422,7 +437,14 @@ function buildSummaries(rows){
     out.push([+lot, fecha, a[COLS.prov]||null, a[COLS.cert]||null, cleanNum(num(a[COLS.ci])), cleanNum(num(a[COLS.ca])),
       a[COLS.cliente]||null, a[COLS.pickup]||null, n?n[COLS.prod]:null,
       n?cleanNum(num(n[COLS.d2])):null, n?cleanNum(num(n[COLS.ho])):null, n?cleanNum(num(n[COLS.me])):null, n?cleanNum(num(n[COLS.pt])):null,
-      cleanNum(tot), cleanNum(kg), cleanNum(d), lastD, dias, cleanNum(dif), clients[lot]||[], pctPt, invActual]);
+      cleanNum(tot), cleanNum(kg), cleanNum(d), lastD, dias, cleanNum(dif), clients[lot]||[], pctPt, invActual,
+      // Defectos en AL:AS del mismo renglón del lote (AL=Quebrado o Rev ... AS=Cocido).
+      // En Conc cada celda busca su lote en BD con INDICE+COINCIDIR, así que ya vienen
+      // alineados aunque BD y Conc tengan distinto número de renglones.
+      DEFECTOS.map((nombre, i) => {
+        const v = num(a[COLS.defIni + i]);
+        return [nombre, v == null ? null : cleanNum(v <= 1 ? v * 100 : v)];
+      })]);
   }
   out.sort((x,y)=> String(y[1]||'').localeCompare(String(x[1]||'')));
   return out;
