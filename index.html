@@ -109,12 +109,23 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     .head img.logo { margin-left:0; }
   }
   @media print {
-    body { background:#fff; }
-    .btn, .folio-hint, .upload, .basechip { display:none; }
-    /* Forzar colores de fondo al imprimir/PDF: sin esto el navegador omite
-       los fondos y las barras de calidad, rendimiento y defectos salen
-       invisibles aunque los números sí se impriman. */
+    /* PDF para directivos: fondo blanco y texto oscuro, color SOLO en las
+       gráficas (barras de calidad/rendimiento/defectos, pastel y semáforo).
+       print-color-adjust fuerza esos colores; sin él el navegador omite los
+       fondos y las barras salen invisibles aunque los números se impriman. */
     * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    body, .dash { background:#fff; }
+    .btn, .folio-hint, .upload, .basechip { display:none; }
+    .sema, .head, .side, .banner, .sidebox { background:#fff; color:#1c2b22; }
+    .head p, .banner span, .sema-estado { color:#5c6f63; }
+    .head { border-bottom:2px solid #178a52; }
+    .banner { border:1px solid #dfe8e0; }
+    .side { border:1px solid #dfe8e0; }
+    .folio-input { color:#1c2b22; border-bottom:none; }
+    .sidebox { border:1px solid #dfe8e0; border-bottom:none; }
+    .kpi, .panel, .sidebox-body, .stat { box-shadow:none; border:1px solid #dfe8e0; }
+    .tile { background:#fff !important; color:#1c2b22; border:1px solid #dfe8e0; box-shadow:none; }
+    .warnline { background:#fff; border-color:#dfe8e0; color:#5c6f63; }
   }
 </style>
 </head>
