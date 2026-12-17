@@ -108,7 +108,14 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     .top, .kpis, .cal, .prod { grid-template-columns:1fr; }
     .head img.logo { margin-left:0; }
   }
-  @media print { body { background:#fff; } .btn, .folio-hint, .upload, .basechip { display:none; } }
+  @media print {
+    body { background:#fff; }
+    .btn, .folio-hint, .upload, .basechip { display:none; }
+    /* Forzar colores de fondo al imprimir/PDF: sin esto el navegador omite
+       los fondos y las barras de calidad, rendimiento y defectos salen
+       invisibles aunque los números sí se impriman. */
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
 </style>
 </head>
 <body>
