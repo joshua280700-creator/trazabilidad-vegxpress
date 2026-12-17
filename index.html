@@ -278,13 +278,17 @@ function render(lot) {
   $('kgRecibidos').textContent = kg != null ? fmt(kg) + ' Kg' : '—';
   $('producto').textContent = prod || '—';
   $('proveedor').textContent = (prov || '—').trim();
-  const cl = (clients && clients.length) ? clients : (cliente ? [[cliente, pickup, null, null]] : []);
+  // Solo clientes de renglones de uso cuyo AB es este folio. NO usar AC/AF del
+  // renglón del lote como respaldo: en Conc la tabla de usos (AA:AF) es
+  // independiente y en ese mismo renglón físico suele venir el uso de OTRO
+  // lote (p. ej. el 7467 mostraba HEB / E-5620, que es un uso del 7279).
+  const cl = (clients && clients.length) ? clients : [];
   $('clientList').innerHTML = cl.length
     ? cl.map(c => `<div class="row"><span>${esc(c[0])}</span><b>${esc(c[1]) || '—'}${c[2] != null ? ' · ' + fmt(c[2]) + ' cjas' : ''}${c[4] > 1 ? ' (×' + c[4] + ' iguales en Conc)' : ''}</b></div>`).join('')
     : '<div class="row"><span>Sin clientes registrados</span><b>—</b></div>';
   $('clientNote').textContent = (clients && clients.length)
     ? 'Todos los clientes donde se usó este folio (base Conc). Los renglones idénticos en Conc se agrupan en uno solo y se suman sus cajas. En el Excel estas celdas muestran #REF!.'
-    : 'En esta copia no hay renglones de uso para este folio; se muestra el cliente del recibo.';
+    : 'En esta copia no hay renglones de uso para este folio, así que todavía no tiene cliente ni pick up registrados.';
   $('calIniVal').textContent = ci != null ? ci : '—';
   $('calFinVal').textContent = ca != null ? ca : '—';
   $('calIniBar').style.height = (ci != null ? Math.min(ci, 70) / 70 * 118 : 0) + 'px';
