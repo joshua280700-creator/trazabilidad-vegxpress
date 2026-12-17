@@ -176,7 +176,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
       <div class="sidebox">Cliente - Pick up</div>
       <div class="sidebox-body">
         <div id="clientList"></div>
-        <div class="warnline" id="clientNote"></div>
       </div>
     </div>
   </div>
@@ -301,11 +300,8 @@ function render(lot) {
   // lote (p. ej. el 7467 mostraba HEB / E-5620, que es un uso del 7279).
   const cl = (clients && clients.length) ? clients : [];
   $('clientList').innerHTML = cl.length
-    ? cl.map(c => `<div class="row"><span>${esc(c[0])}</span><b>${esc(c[1]) || '—'}${c[2] != null ? ' · ' + fmt(c[2]) + ' cjas' : ''}${c[4] > 1 ? ' (×' + c[4] + ' iguales en Conc)' : ''}</b></div>`).join('')
+    ? cl.map(c => `<div class="row"><span>${esc(c[0])}</span><b>${esc(c[1]) || '—'}${c[2] != null ? ' · ' + fmt(c[2]) + ' cjas' : ''}</b></div>`).join('')
     : '<div class="row"><span>Sin clientes registrados</span><b>—</b></div>';
-  $('clientNote').textContent = (clients && clients.length)
-    ? 'Todos los clientes donde se usó este folio (base Conc). Los renglones idénticos en Conc se agrupan en uno solo y se suman sus cajas. En el Excel estas celdas muestran #REF!.'
-    : 'En esta copia no hay renglones de uso para este folio, así que todavía no tiene cliente ni pick up registrados.';
   $('calIniVal').textContent = ci != null ? ci : '—';
   $('calFinVal').textContent = ca != null ? ca : '—';
   $('calIniBar').style.height = (ci != null ? Math.min(ci, 70) / 70 * 118 : 0) + 'px';
