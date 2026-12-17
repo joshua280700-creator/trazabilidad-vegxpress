@@ -176,8 +176,8 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     <p class="up-note" id="uploadStatus"></p>
   </div>
   <div class="basechip" id="baseChip" style="display:none">
-    <span>📁 Base: <b id="baseName"></b> · <span id="baseMeta"></span></span>
-    <span><button class="mini-btn" onclick="updateNow()">Actualizar ahora</button><button class="mini-btn" onclick="document.getElementById('fileInput').click()">Cambiar base</button><button class="mini-btn" onclick="clearBase()">Quitar</button></span>
+    <span id="baseMeta"></span>
+    <span><button class="mini-btn" onclick="updateNow()">Actualizar base de datos</button></span>
   </div>
   <div id="dashboard" style="display:none">
   <div class="kpis">
@@ -482,7 +482,6 @@ function setData(lots, meta){
   DATA.forEach(r => { byLot[r[0]] = r; });
   $('lotCount').textContent = DATA.length.toLocaleString('es-MX') + ' lotes en la base Conc';
   $('lastSync').textContent = meta && meta.when ? meta.when : '';
-  $('baseName').textContent = meta && meta.name ? meta.name : 'base cargada';
   $('baseMeta').textContent = (meta && meta.when ? meta.when + ' · ' : '') + DATA.length.toLocaleString('es-MX') + ' lotes';
   $('uploadPanel').style.display = 'none';
   $('dashboard').style.display = '';
