@@ -61,6 +61,13 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   .sidebox-body .row:last-child { border-bottom:none; }
   .sidebox-body .row b { font-size:16px; }
   .sidebox-body .row span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* Cliente - Pick up en columnas: Pick up, Cliente, Caja, cantidad de cajas */
+  .client-head, .client-row { display:grid; grid-template-columns:72px 1fr auto 64px; gap:8px; align-items:baseline; padding:5px 0; border-bottom:1px solid #eef1f2; font-size:14px; }
+  .client-head { color:#5c6f63; font-size:11px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; }
+  .client-row:last-child { border-bottom:none; }
+  .client-row .pk { font-weight:800; }
+  .client-row .cj { color:#5c6f63; white-space:nowrap; }
+  .client-row .ct { font-weight:800; text-align:right; white-space:nowrap; }
   .warnline { background:#fff8e6; border:1px solid #f0d48a; color:#6b4e00; border-radius:8px; padding:8px 10px; font-size:12px; margin-top:8px; }
   .cal { display:grid; grid-template-columns:1.2fr .8fr 210px; gap:10px; padding:10px 12px 0; }
   .panel { background:#fff; border-radius:10px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,.12); }
@@ -299,8 +306,11 @@ function render(lot) {
   // independiente y en ese mismo renglón físico suele venir el uso de OTRO
   // lote (p. ej. el 7467 mostraba HEB / E-5620, que es un uso del 7279).
   const cl = (clients && clients.length) ? clients : [];
+  // c = [cliente, pickup, cajas, tipoCja, veces, clave]; orden pedido por
+  // Joshua: Pick up, Cliente, Caja (tipo de caja, Conc AD) y cantidad de cajas.
   $('clientList').innerHTML = cl.length
-    ? cl.map(c => `<div class="row"><span>${esc(c[0])}</span><b>${esc(c[1]) || '—'}${c[2] != null ? ' · ' + fmt(c[2]) + ' cjas' : ''}</b></div>`).join('')
+    ? '<div class="client-head"><span>Pick up</span><span>Cliente</span><span>Caja</span><span style="text-align:right">Cajas</span></div>' +
+      cl.map(c => `<div class="client-row"><span class="pk">${esc(c[1]) || '—'}</span><span>${esc(c[0]) || '—'}</span><span class="cj">${esc(c[3]) || '—'}</span><span class="ct">${c[2] != null ? fmt(c[2]) : '—'}</span></div>`).join('')
     : '<div class="row"><span>Sin clientes registrados</span><b>—</b></div>';
   $('calIniVal').textContent = ci != null ? ci : '—';
   $('calFinVal').textContent = ca != null ? ca : '—';
