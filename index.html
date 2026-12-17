@@ -344,7 +344,7 @@ function render(lot) {
   $('tlR').className = st === 'red' ? 'on-r' : '';
   $('tlY').className = st === 'yellow' ? 'on-y' : '';
   $('tlG').className = st === 'green' ? 'on-g' : '';
-  $('semaEstado').textContent = st === 'red' ? 'Rojo · nos excedimos' : st === 'yellow' ? 'Amarillo · quedamos cortos' : st === 'green' ? 'Verde · todo bien' : 'Sin datos de diferencia';
+  $('semaEstado').textContent = st === 'red' ? 'Rojo · Se consumió de más' : st === 'yellow' ? 'Amarillo · Queda producto sin registrar' : st === 'green' ? 'Verde · Dentro de rango' : 'Sin datos de diferencia';
   // Observación 3 (borrador): top 3 defectos del lote en pantalla, desde AL:AS de Conc
   // (mismo renglón del lote; la búsqueda por lote ya la hace la fórmula en Conc).
   // La página no calcula porcentajes: ordena los que ya trae Conc. 1 decimal,
@@ -358,7 +358,7 @@ function render(lot) {
     : '<p style="color:#5c6f63;font-size:14px;margin:4px 0">Sin datos de defectos en la hoja.</p>';
   $('diasFecha').textContent = fmtDate(last);
   $('diasNum').textContent = dias != null ? dias + (dias === 1 ? ' día' : ' días') : '—';
-  document.title = 'Dashboard: Reporte Trazabilidad · Lote ' + L + ' · VegXpress';
+  document.title = 'Reporte de Trazabilidad · Lote ' + L + ' · VegXpress';
 }
 
 function goLot() {
