@@ -168,9 +168,9 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   </div>
 
   <div class="upload" id="uploadPanel">
-    <h2>📁 Sube la base de datos</h2>
-    <p>La página se actualiza sola cada hora desde el Excel. Si la sincronización aún no tiene datos, sube el archivo Excel de trazabilidad (se lee solo la hoja <b>Conc</b>) o un CSV de esa hoja, y el dashboard se arma al momento. La base queda guardada en este navegador, así que la próxima vez abre directo sin subirla de nuevo.</p>
-    <label class="upload-btn" for="fileInput">Elegir archivo Excel o CSV</label>
+    <h2>Cargando información</h2>
+    <p>No se pudo cargar la información automáticamente. Intenta de nuevo en unos minutos o sube el archivo de trazabilidad.</p>
+    <label class="upload-btn" for="fileInput">Subir archivo</label>
     <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden>
     <div class="drop" id="dropZone">o arrastra el archivo aquí</div>
     <p class="up-note" id="uploadStatus"></p>
@@ -293,7 +293,7 @@ function pieSVG(vals) {
 
 function render(lot) {
   const r = byLot[lot];
-  if (!r) { alert('El lote ' + lot + ' no está en la base Conc.'); return; }
+  if (!r) { alert('El lote ' + lot + ' no está registrado.'); return; }
   // r: [lot, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif, clients, rendPct, invActual]
   const [L, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif, clients, rendPct, invActual, defectos] = r;
   $('folioInput').value = L;
@@ -365,7 +365,7 @@ function goLot() {
   const v = input.value.trim();
   const lot = parseInt(v, 10);
   if (byLot[lot]) { render(lot); sug.style.display = 'none'; input.blur(); }
-  else { alert('El lote ' + v + ' no está en la base Conc.'); input.value = currentLot == null ? '' : currentLot; }
+  else { alert('El lote ' + v + ' no está registrado.'); input.value = currentLot == null ? '' : currentLot; }
 }
 
 const input = $('folioInput'), sug = $('sug');
@@ -497,7 +497,7 @@ function clearBase(){
   DATA = []; byLot = {};
   $('dashboard').style.display = 'none';
   $('baseChip').style.display = 'none';
-  $('uploadStatus').textContent = 'Base manual quitada. Cargando la sincronizada…';
+  $('uploadStatus').textContent = 'Cargando información…';
   boot();
 }
 function parseCSV(text){
@@ -526,7 +526,7 @@ function handleFile(file){
   const done = (rows) => {
     try {
       const lots = buildSummaries(rows);
-      if (!lots.length){ $('uploadStatus').textContent = 'No encontré renglones con LOTE en la hoja Conc. Revisa el archivo.'; return; }
+      if (!lots.length){ $('uploadStatus').textContent = 'No se encontró información en el archivo. Revisa que sea el correcto.'; return; }
       const meta = { name: file.name, when: 'Subido ' + new Date().toLocaleString('es-MX', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }), ts: Date.now() };
       saveBase(lots, meta);
       setData(lots, meta);
@@ -586,7 +586,7 @@ function metaFromDatos(d){
 const LIVE_XLSX_URL = 'https://vegxpresssadecv-my.sharepoint.com/personal/capturaop_vegxpress-tijerina_com_mx/_layouts/15/download.aspx?share=IQBdtgOwuahZRas9BuTCyfqmAefjt4yayIsZr1aP82Pf1Vc';
 async function updateNow(){
   const old = $('baseMeta').textContent;
-  $('baseMeta').textContent = 'Actualizando desde el Excel en vivo…';
+  $('baseMeta').textContent = 'Actualizando…';
   try {
     if (typeof XLSX === 'undefined') throw new Error('no-xlsx');
     const res = await fetch(LIVE_XLSX_URL);
@@ -613,7 +613,7 @@ async function updateNow(){
       return;
     }
     $('baseMeta').textContent = old;
-    alert('No se pudo conectar con el Excel en vivo. Intenta de nuevo o espera la actualización automática de cada hora.');
+    alert('No se pudo actualizar. Intenta de nuevo en unos minutos.');
   }
 }
 async function boot(){
