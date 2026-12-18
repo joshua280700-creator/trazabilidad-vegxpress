@@ -139,6 +139,9 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     .tile { background:#fff !important; color:#1c2b22; border:1px solid #dfe8e0; box-shadow:none; }
     .warnline { background:#fff; border-color:#dfe8e0; color:#5c6f63; }
   }
+
+  .toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(16px); background:#17352a; color:#fff; padding:13px 20px; border-radius:12px; font-size:15px; font-weight:600; box-shadow:0 10px 28px rgba(0,0,0,.28); opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:99; max-width:88vw; text-align:center; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
@@ -261,6 +264,9 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
 </div>
 
 <script>
+let toastTimer=null;
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3400); }
+
 let DATA = [];
 let byLot = {};
 const fmt = n => (n === null || n === undefined || isNaN(n)) ? '—' : Math.round(Number(n)).toLocaleString('es-MX');
@@ -293,7 +299,7 @@ function pieSVG(vals) {
 
 function render(lot) {
   const r = byLot[lot];
-  if (!r) { alert('El lote ' + lot + ' no está registrado.'); return; }
+  if (!r) { showToast('Folio ' + lot + ' no encontrado en la base de datos.'); return; }
   // r: [lot, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif, clients, rendPct, invActual]
   const [L, fecha, prov, cert, ci, ca, cliente, pickup, prod, d2, ho, me, pt, tot, kg, disp, last, dias, dif, clients, rendPct, invActual, defectos] = r;
   $('folioInput').value = L;
@@ -365,7 +371,7 @@ function goLot() {
   const v = input.value.trim();
   const lot = parseInt(v, 10);
   if (byLot[lot]) { render(lot); sug.style.display = 'none'; input.blur(); }
-  else { alert('El lote ' + v + ' no está registrado.'); input.value = currentLot == null ? '' : currentLot; }
+  else { showToast('Folio ' + v + ' no encontrado en la base de datos.'); input.value = currentLot == null ? '' : currentLot; }
 }
 
 const input = $('folioInput'), sug = $('sug');
@@ -613,7 +619,7 @@ async function updateNow(){
       return;
     }
     $('baseMeta').textContent = old;
-    alert('No se pudo actualizar. Intenta de nuevo en unos minutos.');
+    showToast('No se pudo actualizar. Intenta de nuevo en unos minutos.');
   }
 }
 async function boot(){
@@ -642,5 +648,6 @@ async function boot(){
 }
 (function init(){ boot(); })();
 </script>
+<div class="toast" id="toast"></div>
 </body>
 </html>
