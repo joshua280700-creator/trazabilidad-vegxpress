@@ -287,6 +287,9 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   </div>
 
 
+  <button class="btn" id="printBtn" onclick="window.print()">🖨️ Imprimir / guardar en PDF</button>
+  <p class="foot">Trazabilidad VegXpress · <span id="lotCount"></span> · <span id="lastSync"></span></p>
+</div>
   <div class="metricas" id="metricasView" style="display:none">
     <div class="fecha-row">
       <button class="nav-btn" onclick="moveDay(-1)">◀ Día anterior</button>
@@ -298,9 +301,6 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     <div class="chart-box"><h3>Rendimiento calidad</h3><div id="chartCal"></div></div>
     <p style="color:#5c6f63;font-size:13px">Folios usados en la fecha seleccionada. Toca un folio para ver su reporte completo. Borrador para revisión del equipo.</p>
   </div>
-  <button class="btn" id="printBtn" onclick="window.print()">🖨️ Imprimir / guardar en PDF</button>
-  <p class="foot">Trazabilidad VegXpress · <span id="lotCount"></span> · <span id="lastSync"></span></p>
-</div>
 </div>
 
 <script>
