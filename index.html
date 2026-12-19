@@ -350,12 +350,15 @@ function chartHTML(lots, idx){
 }
 
 function renderCajasMensual(){
-  const porMes = {};
+  const porMes = {}, porTipo = {};
   DATA.forEach(r => (r[19]||[]).forEach(c => {
     const f = String(c[5]||'').split('|')[0];
     if (!f || c[2]==null) return;
     const m = f.slice(0,7);
+    const tipo = String(c[3]||'').trim().toUpperCase() || 'SIN TIPO';
     porMes[m] = (porMes[m]||0) + c[2];
+    porTipo[m] = porTipo[m] || {};
+    porTipo[m][tipo] = (porTipo[m][tipo]||0) + c[2];
   }));
   const meses = Object.keys(porMes).sort().slice(-12);
   const max = Math.max(...meses.map(m=>porMes[m]), 1);
@@ -364,8 +367,11 @@ function renderCajasMensual(){
     const [y,mm] = m.split('-');
     const lbl = nombres[+mm-1] + ' ' + y;
     const val = Math.round(porMes[m]);
-    return '<div class="bar-row" style="grid-template-columns:74px 1fr 76px;cursor:default"><span class="fl">' + lbl + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round(val/max*100) + '%"></div></div><span class="pc">' + val.toLocaleString('es-MX') + '</span></div>';
-  }).join('') + '<p style="color:#5c6f63;font-size:12px;margin:8px 0 0">Cajas de producto terminado registradas por mes de uso. El mes en curso va incompleto.</p>';
+    const detalle = Object.entries(porTipo[m]).sort((a,b)=>b[1]-a[1])
+      .map(([t,v]) => t + ' ' + Math.round(v).toLocaleString('es-MX')).join(' · ');
+    return '<div class="bar-row" style="grid-template-columns:74px 1fr 76px;cursor:default"><span class="fl">' + lbl + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round(val/max*100) + '%"></div></div><span class="pc">' + val.toLocaleString('es-MX') + '</span></div>'
+      + '<p style="color:#5c6f63;font-size:11px;margin:0 0 8px 82px">' + detalle + '</p>';
+  }).join('') + '<p style="color:#5c6f63;font-size:12px;margin:8px 0 0">Cajas de producto terminado registradas por mes de uso, divididas por tipo de caja. El mes en curso va incompleto.</p>';
 }
 
 
