@@ -127,7 +127,8 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
        fondos y las barras salen invisibles aunque los números se impriman. */
     * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     body, .dash { background:#fff; }
-    .btn, .folio-hint, .upload, .basechip { display:none; }
+    .btn, .folio-hint, .upload, .basechip, .menu-btn, .drawer, .scrim, .toast { display:none !important; }
+    .head { padding-left:20px; }
     .sema, .head, .side, .banner, .sidebox { background:#fff; color:#1c2b22; }
     .head p, .banner span, .sema-estado { color:#5c6f63; }
     .head { border-bottom:2px solid #178a52; }
