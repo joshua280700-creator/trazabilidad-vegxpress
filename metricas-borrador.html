@@ -357,13 +357,14 @@ function chartHTML(lots, idx, color){
 }
 
 function renderCajasMensual(){
-  const TIPOS = ['6413','6423','BUSHEL 1/4','BUSHEL 1/2','GENERICA','NAYLEA'];
+  const TIPOS = ['6413','6423','BUSHEL 1/4','BUSHEL 1/2','GENERICA','NAYLEA','OTROS'];
   const porMes = {};
   DATA.forEach(r => (r[19]||[]).forEach(c => {
     const f = String(c[5]||'').split('|')[0];
     if (!f || c[2]==null) return;
     const m = f.slice(0,7);
-    const tipo = String(c[3]||'').trim().toUpperCase();
+    let tipo = String(c[3]||'').trim().toUpperCase();
+    if (!TIPOS.includes(tipo)) tipo = 'OTROS';
     porMes[m] = porMes[m] || {};
     porMes[m][tipo] = (porMes[m][tipo]||0) + c[2];
     porMes[m].TOTAL = (porMes[m].TOTAL||0) + c[2];
