@@ -375,7 +375,7 @@ function renderTarimasMensual(){
   DATA.forEach(r => (r[19]||[]).forEach(c => {
     const f = String(c[5]||'').split('|')[0];
     const tipo = String(c[3]||'').trim().toUpperCase();
-    const fac = CAJAS_X_TARIMA[tipo];
+    const fac = (tipo==='NAYLEA' && String(c[0]||'').trim().toUpperCase()==='SMART') ? 45 : CAJAS_X_TARIMA[tipo];
     if (!f || c[2]==null || !fac) return;
     const m = f.slice(0,7);
     porMes[m] = (porMes[m]||0) + c[2]/fac;
