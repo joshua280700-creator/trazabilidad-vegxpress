@@ -175,7 +175,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   <button id="tabMetricas" onclick="showView('metricas')">Métricas de rendimiento</button>
 </nav>
 <div class="dash">
-  <div class="top">
+  <div class="top" id="topGrid">
     <div class="sema" id="semaBox">
       <div class="t">Semaforo<br>Indicador de incidencias</div>
       <div class="tl"><i id="tlR"></i><i id="tlY"></i><i id="tlG"></i></div>
@@ -315,6 +315,7 @@ function showView(v){
   document.getElementById('dashboard').style.display = met ? 'none' : '';
   document.getElementById('printBtn').style.display = met ? 'none' : '';
   document.getElementById('semaBox').style.display = met ? 'none' : '';
+  document.getElementById('topGrid').style.gridTemplateColumns = met ? '1fr' : '';
   document.getElementById('folioBox').style.display = met ? 'none' : '';
   document.getElementById('viewTitle').textContent = met ? 'Métricas de rendimiento' : 'Reporte de Trazabilidad';
   document.getElementById('viewSub').textContent = met ? 'Comparativa de rendimientos por fecha y producto' : 'Consulta de entradas, salidas y rendimientos por folio';
