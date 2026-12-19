@@ -300,6 +300,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     </div>
     <div class="chart-box"><h3>Rendimiento producción</h3><div id="chartProd"></div></div>
     <div class="chart-box"><h3>Rendimiento calidad</h3><div id="chartCal"></div></div>
+    <div class="chart-box"><h3>Suma de cajas PT mensual</h3><div id="chartCajas"></div></div>
     <p style="color:#5c6f63;font-size:13px">Folios usados en la fecha seleccionada. Toca un folio para ver su reporte completo. Borrador para revisión del equipo.</p>
   </div>
 </div>
@@ -346,6 +347,26 @@ function chartHTML(lots, idx){
     }).join('')
   ).join('') || '<p style="color:#5c6f63">Sin folios usados en esta fecha.</p>';
 }
+
+function renderCajasMensual(){
+  const porMes = {};
+  DATA.forEach(r => (r[19]||[]).forEach(c => {
+    const f = String(c[5]||'').split('|')[0];
+    if (!f || c[2]==null) return;
+    const m = f.slice(0,7);
+    porMes[m] = (porMes[m]||0) + c[2];
+  }));
+  const meses = Object.keys(porMes).sort().slice(-12);
+  const max = Math.max(...meses.map(m=>porMes[m]), 1);
+  const nombres = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  document.getElementById('chartCajas').innerHTML = meses.map(m => {
+    const [y,mm] = m.split('-');
+    const lbl = nombres[+mm-1] + ' ' + y;
+    const val = Math.round(porMes[m]);
+    return '<div class="bar-row" style="grid-template-columns:74px 1fr 76px;cursor:default"><span class="fl">' + lbl + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round(val/max*100) + '%"></div></div><span class="pc">' + val.toLocaleString('es-MX') + '</span></div>';
+  }).join('') + '<p style="color:#5c6f63;font-size:12px;margin:8px 0 0">Cajas de producto terminado registradas por mes de uso. El mes en curso va incompleto.</p>';
+}
+
 function renderMetricas(){
   const inp = document.getElementById('fechaMetricas');
   const dates = useDates();
@@ -355,6 +376,7 @@ function renderMetricas(){
   document.getElementById('metricasResumen').textContent = lots.length + (lots.length===1?' folio usado':' folios usados');
   document.getElementById('chartProd').innerHTML = chartHTML(lots, 20);
   document.getElementById('chartCal').innerHTML = chartHTML(lots, 5);
+  renderCajasMensual();
 }
 
 function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3400); }
