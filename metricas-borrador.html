@@ -356,8 +356,10 @@ function chartHTML(lots, idx, color){
   ).join('') || '<p style="color:#5c6f63">Sin folios usados en esta fecha.</p>';
 }
 
+let mesCajasSel = 'TODO';
 function renderCajasMensual(){
   const TIPOS = ['6413','6423','BUSHEL 1/4','BUSHEL 1/2','GENERICA','NAYLEA','OTROS'];
+  const COLORES = { '6413':'#1db954', '6423':'#37b268', 'BUSHEL 1/4':'#178a52', 'BUSHEL 1/2':'#0f766e', 'GENERICA':'#2a9d8f', 'NAYLEA':'#57cc99', 'OTROS':'#95d5b2' };
   const porMes = {};
   DATA.forEach(r => (r[19]||[]).forEach(c => {
     const f = String(c[5]||'').split('|')[0];
@@ -370,21 +372,34 @@ function renderCajasMensual(){
     porMes[m].TOTAL = (porMes[m].TOTAL||0) + c[2];
   }));
   const meses = Object.keys(porMes).sort().slice(-12);
-  const nombres = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+  const nombres = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   const fmt = v => Math.round(v||0).toLocaleString('es-MX');
-  const totCol = {};
-  let html = '<div style="overflow-x:auto"><table class="tabla-cajas"><thead><tr><th>MES</th>'
-    + TIPOS.map(t=>'<th>' + t + '</th>').join('') + '<th>TOTAL</th></tr></thead><tbody>';
-  meses.forEach(m => {
-    const mm = +m.split('-')[1];
-    html += '<tr><td class="mes">' + nombres[mm-1] + '</td>'
-      + TIPOS.map(t=>{ totCol[t]=(totCol[t]||0)+(porMes[m][t]||0); return '<td>' + fmt(porMes[m][t]) + '</td>'; }).join('')
-      + '<td class="tot">' + fmt(porMes[m].TOTAL) + '</td></tr>';
-    totCol.TOTAL = (totCol.TOTAL||0) + (porMes[m].TOTAL||0);
-  });
-  html += '</tbody><tfoot><tr><td></td>' + TIPOS.map(t=>'<td>' + fmt(totCol[t]) + '</td>').join('')
-    + '<td>' + fmt(totCol.TOTAL) + '</td></tr></tfoot></table></div>'
-    + '<p style="color:#5c6f63;font-size:12px;margin:8px 0 0">Cajas de producto terminado por mes de uso y tipo de empaque. El mes en curso va incompleto.</p>';
+  let html = '<label style="font-size:13px;color:#5c6f63">Ver: </label>'
+    + '<select id="mesCajas" onchange="mesCajasSel=this.value;renderCajasMensual()" style="padding:8px;border-radius:8px;border:1px solid #cfe3d6;font-size:14px;margin-bottom:12px">'
+    + '<option value="TODO"' + (mesCajasSel==='TODO'?' selected':'') + '>Todo el año</option>'
+    + meses.map(m=>'<option value="' + m + '"' + (mesCajasSel===m?' selected':'') + '>' + nombres[+m.split('-')[1]-1] + ' ' + m.split('-')[0] + '</option>').join('')
+    + '</select>';
+  if (mesCajasSel === 'TODO') {
+    const max = Math.max(...meses.map(m=>porMes[m].TOTAL), 1);
+    html += meses.map(m =>
+      '<div class="bar-row" style="grid-template-columns:74px 1fr 76px;cursor:pointer" onclick="mesCajasSel=\'' + m + '\';renderCajasMensual()"><span class="fl">' + nombres[+m.split('-')[1]-1].slice(0,3).toLowerCase() + ' ' + m.split('-')[0] + '</span><div class="bar-track"><div class="bar-fill" style="background:#37b268;width:' + Math.round(porMes[m].TOTAL/max*100) + '%"></div></div><span class="pc">' + fmt(porMes[m].TOTAL) + '</span></div>'
+    ).join('');
+    const totTipo = {};
+    meses.forEach(m=>TIPOS.forEach(t=>totTipo[t]=(totTipo[t]||0)+(porMes[m][t]||0)));
+    const maxT = Math.max(...TIPOS.map(t=>totTipo[t]),1);
+    html += '<p style="font-weight:700;margin:14px 0 8px">Total del año por tipo de caja</p>'
+      + TIPOS.filter(t=>totTipo[t]>0).map(t =>
+        '<div class="bar-row" style="grid-template-columns:96px 1fr 76px;cursor:default"><span class="fl">' + t + '</span><div class="bar-track"><div class="bar-fill" style="background:' + COLORES[t] + ';width:' + Math.round(totTipo[t]/maxT*100) + '%"></div></div><span class="pc">' + fmt(totTipo[t]) + '</span></div>'
+      ).join('');
+  } else {
+    const m = mesCajasSel, datos = porMes[m] || {};
+    const max = Math.max(...TIPOS.map(t=>datos[t]||0), 1);
+    html += '<p style="font-weight:700;margin:0 0 8px">' + nombres[+m.split('-')[1]-1] + ' ' + m.split('-')[0] + ' · ' + fmt(datos.TOTAL) + ' cajas</p>'
+      + TIPOS.filter(t=>(datos[t]||0)>0).map(t =>
+        '<div class="bar-row" style="grid-template-columns:96px 1fr 76px;cursor:default"><span class="fl">' + t + '</span><div class="bar-track"><div class="bar-fill" style="background:' + COLORES[t] + ';width:' + Math.round((datos[t]||0)/max*100) + '%"></div></div><span class="pc">' + fmt(datos[t]) + '</span></div>'
+      ).join('');
+  }
+  html += '<p style="color:#5c6f63;font-size:12px;margin:8px 0 0">Cajas de producto terminado por mes de uso y tipo de empaque. Toca un mes para ver su desglose. El mes en curso va incompleto.</p>';
   document.getElementById('chartCajas').innerHTML = html;
 }
 
