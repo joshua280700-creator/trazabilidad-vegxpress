@@ -344,14 +344,14 @@ function moveDay(dir){
   i = Math.min(dates.length - 1, Math.max(0, i + dir));
   inp.value = dates[i]; renderMetricas();
 }
-function chartHTML(lots, idx){
+function chartHTML(lots, idx, color){
   const byProd = {};
   lots.forEach(r => { const p = r[8] || 'SIN PRODUCTO'; (byProd[p] = byProd[p]||[]).push(r); });
   return Object.keys(byProd).sort().map(p =>
     '<div class="prod-lbl">' + p + '</div>' + byProd[p].map(r => {
       const v = r[idx];
       const pct = v == null ? null : Math.round(v);
-      return '<div class="bar-row" onclick="showView(\'reporte\');render(' + r[0] + ')"><span class="fl">' + r[0] + '</span><div class="bar-track"><div class="bar-fill" style="width:' + (pct==null?0:Math.min(100,pct)) + '%"></div></div><span class="pc">' + (pct==null?'—':pct+'%') + '</span></div>';
+      return '<div class="bar-row" onclick="showView(\'reporte\');render(' + r[0] + ')"><span class="fl">' + r[0] + '</span><div class="bar-track"><div class="bar-fill" style="background:' + color + ';width:' + (pct==null?0:Math.min(100,pct)) + '%"></div></div><span class="pc">' + (pct==null?'—':pct+'%') + '</span></div>';
     }).join('')
   ).join('') || '<p style="color:#5c6f63">Sin folios usados en esta fecha.</p>';
 }
@@ -407,7 +407,7 @@ function renderTarimasMensual(){
     const [y,mm] = m.split('-');
     const lbl = nombres[+mm-1] + ' ' + y + (m===record ? ' ★' : '');
     const val = Math.round(porMes[m]);
-    return '<div class="bar-row" style="grid-template-columns:74px 1fr 76px;cursor:default"><span class="fl">' + lbl + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round(porMes[m]/max*100) + '%"></div></div><span class="pc">' + val.toLocaleString('es-MX') + '</span></div>';
+    return '<div class="bar-row" style="grid-template-columns:74px 1fr 76px;cursor:default"><span class="fl">' + lbl + '</span><div class="bar-track"><div class="bar-fill" style="background:#178a52;width:' + Math.round(porMes[m]/max*100) + '%"></div></div><span class="pc">' + val.toLocaleString('es-MX') + '</span></div>';
   }).join('') + '<p style="color:#5c6f63;font-size:12px;margin:8px 0 0">Tarimas estimadas desde las cajas registradas, según cajas por tarima de cada empaque. ★ = récord del periodo. El mes en curso va incompleto.</p>';
 }
 
@@ -418,8 +418,8 @@ function renderMetricas(){
   const lots = DATA.filter(r => (r[19]||[]).some(c => String(c[5]||'').split('|')[0] === inp.value));
   lots.sort((a,b)=>String(a[8]||'').localeCompare(String(b[8]||'')) || a[0]-b[0]);
   document.getElementById('metricasResumen').textContent = lots.length + (lots.length===1?' folio usado':' folios usados');
-  document.getElementById('chartProd').innerHTML = chartHTML(lots, 20);
-  document.getElementById('chartCal').innerHTML = chartHTML(lots, 5);
+  document.getElementById('chartProd').innerHTML = chartHTML(lots, 20, '#1db954');
+  document.getElementById('chartCal').innerHTML = chartHTML(lots, 5, '#0f766e');
   renderCajasMensual();
   renderTarimasMensual();
 }
