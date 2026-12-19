@@ -157,6 +157,13 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   .metricas input[type=date] { font-size:16px; padding:10px 12px; border:2px solid #178a52; border-radius:10px; font-weight:700; color:#17352a; }
   .metricas .nav-btn { padding:10px 14px; border:none; border-radius:10px; background:#178a52; color:#fff; font-weight:700; cursor:pointer; }
   .chart-box { background:#fff; border:1px solid #dfe8e0; border-radius:14px; padding:14px; margin-bottom:14px; }
+  .tabla-cajas { border-collapse:collapse; width:100%; font-size:13px; }
+  .tabla-cajas th { background:#0f766e; color:#fff; padding:7px 8px; text-align:right; white-space:nowrap; }
+  .tabla-cajas th:first-child { text-align:left; }
+  .tabla-cajas td { padding:6px 8px; text-align:right; border-bottom:1px solid #e3ece6; white-space:nowrap; }
+  .tabla-cajas td.mes { background:#0f766e; color:#fff; font-weight:700; text-align:left; }
+  .tabla-cajas td.tot { font-weight:800; }
+  .tabla-cajas tfoot td { background:#0f766e; color:#fff; font-weight:800; border-bottom:none; }
   .chart-box h3 { margin:0 0 10px; color:#17352a; }
   .prod-lbl { font-size:12px; font-weight:800; letter-spacing:.06em; color:#5c6f63; margin:12px 0 6px; }
   .bar-row { display:grid; grid-template-columns:52px 1fr 48px; gap:8px; align-items:center; margin:4px 0; cursor:pointer; }
@@ -350,28 +357,34 @@ function chartHTML(lots, idx){
 }
 
 function renderCajasMensual(){
-  const porMes = {}, porTipo = {};
+  const TIPOS = ['6413','6423','BUSHEL 1/4','BUSHEL 1/2','GENERICA','NAYLEA'];
+  const porMes = {};
   DATA.forEach(r => (r[19]||[]).forEach(c => {
     const f = String(c[5]||'').split('|')[0];
     if (!f || c[2]==null) return;
     const m = f.slice(0,7);
-    const tipo = String(c[3]||'').trim().toUpperCase() || 'SIN TIPO';
-    porMes[m] = (porMes[m]||0) + c[2];
-    porTipo[m] = porTipo[m] || {};
-    porTipo[m][tipo] = (porTipo[m][tipo]||0) + c[2];
+    const tipo = String(c[3]||'').trim().toUpperCase();
+    porMes[m] = porMes[m] || {};
+    porMes[m][tipo] = (porMes[m][tipo]||0) + c[2];
+    porMes[m].TOTAL = (porMes[m].TOTAL||0) + c[2];
   }));
   const meses = Object.keys(porMes).sort().slice(-12);
-  const max = Math.max(...meses.map(m=>porMes[m]), 1);
-  const nombres = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-  document.getElementById('chartCajas').innerHTML = meses.map(m => {
-    const [y,mm] = m.split('-');
-    const lbl = nombres[+mm-1] + ' ' + y;
-    const val = Math.round(porMes[m]);
-    const detalle = Object.entries(porTipo[m]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1])
-      .map(([t,v]) => t + ' ' + Math.round(v).toLocaleString('es-MX')).join(' · ');
-    return '<div class="bar-row" style="grid-template-columns:74px 1fr 76px;cursor:default"><span class="fl">' + lbl + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.round(val/max*100) + '%"></div></div><span class="pc">' + val.toLocaleString('es-MX') + '</span></div>'
-      + '<p style="color:#5c6f63;font-size:11px;margin:0 0 8px 82px">' + detalle + '</p>';
-  }).join('') + '<p style="color:#5c6f63;font-size:12px;margin:8px 0 0">Cajas de producto terminado registradas por mes de uso, divididas por tipo de caja. El mes en curso va incompleto.</p>';
+  const nombres = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+  const fmt = v => Math.round(v||0).toLocaleString('es-MX');
+  const totCol = {};
+  let html = '<div style="overflow-x:auto"><table class="tabla-cajas"><thead><tr><th>MES</th>'
+    + TIPOS.map(t=>'<th>' + t + '</th>').join('') + '<th>TOTAL</th></tr></thead><tbody>';
+  meses.forEach(m => {
+    const mm = +m.split('-')[1];
+    html += '<tr><td class="mes">' + nombres[mm-1] + '</td>'
+      + TIPOS.map(t=>{ totCol[t]=(totCol[t]||0)+(porMes[m][t]||0); return '<td>' + fmt(porMes[m][t]) + '</td>'; }).join('')
+      + '<td class="tot">' + fmt(porMes[m].TOTAL) + '</td></tr>';
+    totCol.TOTAL = (totCol.TOTAL||0) + (porMes[m].TOTAL||0);
+  });
+  html += '</tbody><tfoot><tr><td></td>' + TIPOS.map(t=>'<td>' + fmt(totCol[t]) + '</td>').join('')
+    + '<td>' + fmt(totCol.TOTAL) + '</td></tr></tfoot></table></div>'
+    + '<p style="color:#5c6f63;font-size:12px;margin:8px 0 0">Cajas de producto terminado por mes de uso y tipo de empaque. El mes en curso va incompleto.</p>';
+  document.getElementById('chartCajas').innerHTML = html;
 }
 
 
