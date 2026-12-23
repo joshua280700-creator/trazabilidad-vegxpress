@@ -220,6 +220,15 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   .emp-table td.est { text-align:center; font-weight:800; }
   .emp-comment { width:100%; min-height:76px; font-size:15px; padding:10px 12px; border:2px solid #cfe3d6; border-radius:12px; font-family:inherit; color:#17352a; }
   .emp-note { color:#5c6f63; font-size:13px; margin:8px 0 0; }
+  .emp-tras-form { display:flex; gap:10px; flex-wrap:wrap; align-items:stretch; justify-content:center; margin-top:6px; }
+  .emp-tras-input { width:min(200px,60%); font-size:34px; font-weight:800; text-align:center; padding:8px; border:3px solid #178a52; border-radius:14px; color:#17352a; outline:none; font-family:inherit; }
+  .emp-tras-input:focus { border-color:#0f766e; background:#f2faf5; }
+  .emp-tras-add { flex:1; min-width:170px; max-width:280px; padding:14px; border:none; border-radius:12px; background:#178a52; color:#fff; font-size:16px; font-weight:800; cursor:pointer; font-family:inherit; }
+  .emp-tras-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:10px; background:#eef6f1; margin-bottom:6px; font-size:15px; font-weight:700; color:#17352a; }
+  .emp-tras-del { border:none; background:#fde3e3; color:#991b1b; border-radius:9px; padding:8px 12px; font-size:14px; font-weight:800; cursor:pointer; font-family:inherit; }
+  .emp-table td.tras-total { background:#37b268; color:#fff; font-weight:800; }
+  .emp-table td.tras-hoy, .emp-table th.tras-hoy { background:#fef3c7; }
+  .emp-table th.tras-hoy { color:#17352a; }
   @media print {
     .emp-tabs, .emp-alm, .emp-nav, .emp-upload, .emp-noprint { display:none !important; }
     .empaque .chart-box { box-shadow:none; border:1px solid #dfe8e0; }
@@ -369,6 +378,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   <div class="empaque" id="empaqueView" style="display:none">
     <div class="emp-tabs emp-noprint">
       <button id="empTabContar" class="active" onclick="empShowTab('contar')">Contar</button>
+      <button id="empTabTraslados" onclick="empShowTab('traslados')">Traslados</button>
       <button id="empTabUso" onclick="empShowTab('uso')">Uso de hoy</button>
       <button id="empTabReportes" onclick="empShowTab('reportes')">Reportes</button>
     </div>
@@ -399,6 +409,23 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
         </div>
         <p class="emp-note">El conteo se guarda solo en este equipo, con la fecha de hoy.</p>
       </div>
+    </div>
+
+    <div id="empTraslados" style="display:none">
+      <div class="chart-box emp-count emp-noprint">
+        <div class="emp-select-label">Material a trasladar a producción</div>
+        <div class="emp-mat-grid" id="empTrasMatGrid" role="group" aria-label="Elegir material a trasladar"></div>
+        <div class="emp-mat" id="empTrasMat"></div>
+        <div class="emp-tras-form">
+          <input class="emp-tras-input" id="empTrasInput" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Cantidad a trasladar">
+          <button type="button" class="emp-tras-add" id="empTrasAdd" onclick="empAgregarTraslado()">Agregar traslado</button>
+        </div>
+        <p class="emp-note">Se registra con la fecha de hoy y se guarda solo en este equipo.</p>
+      </div>
+      <div class="chart-box emp-noprint"><h3>Traslados de hoy</h3><div id="empTrasHoy"></div></div>
+      <div class="chart-box"><h3>Traslado de material a producción</h3>
+        <div class="emp-table-wrap" id="empTrasSemanal"></div>
+        <p class="emp-note">Total semanal por material. Ese total es el consumo que sale en Reportes.</p></div>
     </div>
 
     <div id="empUso" style="display:none">
@@ -948,7 +975,7 @@ const EMP_CATALOGO = [
 ].map(a => ({ mat:a[0], crit:a[1], amMin:a[2], amMax:a[3] }));
 const EMP_ALMACENES = ['Almacén IND','Producción','Huerto Basal'];
 const EMP_LS = 'trazabilidad-empaque-v1';
-let empAlmacen = EMP_ALMACENES[0], empIdx = 0, empTab = 'contar';
+let empAlmacen = EMP_ALMACENES[0], empIdx = 0, empTab = 'contar', empTrasIdx = 0;
 
 function empSemaforo(mat, total){
   const c = EMP_CATALOGO.find(x => x.mat === mat);
@@ -971,6 +998,34 @@ function empCorte(db, fecha){
   EMP_ALMACENES.forEach(a => { if (!db.cortes[fecha].conteos[a]) db.cortes[fecha].conteos[a] = {}; });
   return db.cortes[fecha];
 }
+function empFechaISO(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function empSemana(base){
+  const d = new Date(base + 'T12:00:00');
+  const lunes = new Date(d); lunes.setDate(d.getDate() - ((d.getDay()+6) % 7));
+  const dias = [];
+  for (let i = 0; i < 6; i++){
+    const x = new Date(lunes); x.setDate(lunes.getDate() + i);
+    dias.push(empFechaISO(x));
+  }
+  return dias;
+}
+function empTrasDia(db, fecha){
+  if (!db.traslados) db.traslados = {};
+  if (!Array.isArray(db.traslados[fecha])) db.traslados[fecha] = [];
+  return db.traslados[fecha];
+}
+function empTrasSemana(db, dias){
+  // { mat: { porDia:[6], total, hay } } sumando los traslados de la semana
+  const out = {};
+  EMP_CATALOGO.forEach(c => { out[c.mat] = { porDia:dias.map(() => 0), total:0, hay:false }; });
+  dias.forEach((f, i) => (db.traslados && db.traslados[f] || []).forEach(t => {
+    if (!out[t.mat]) return;
+    out[t.mat].porDia[i] += t.cant; out[t.mat].total += t.cant; out[t.mat].hay = true;
+  }));
+  return out;
+}
 function empTotal(corte, mat){
   let t = null;
   EMP_ALMACENES.forEach(a => { const v = corte.conteos[a][mat]; if (v != null) t = (t||0) + v; });
@@ -978,7 +1033,7 @@ function empTotal(corte, mat){
 }
 function empShowTab(t){
   empTab = t;
-  ['contar','uso','reportes'].forEach(x => {
+  ['contar','traslados','uso','reportes'].forEach(x => {
     document.getElementById('emp' + x[0].toUpperCase() + x.slice(1)).style.display = x===t ? '' : 'none';
     document.getElementById('empTab' + x[0].toUpperCase() + x.slice(1)).classList.toggle('active', x===t);
   });
@@ -1014,6 +1069,7 @@ function renderEmpaque(){
     : 'Todavía no subes el Excel de Oracle de hoy.';
   const com = document.getElementById('empComentarios');
   if (document.activeElement !== com) com.value = corte.comentarios || '';
+  if (empTab === 'traslados') renderEmpTraslados(db);
   if (empTab === 'uso') renderEmpUso(db, corte);
   if (empTab === 'reportes') renderEmpReportes(db, corte);
 }
@@ -1192,8 +1248,11 @@ function empUsoConc(){
   }));
   return { fecha, uso };
 }
-function empConsumo(db, corte, mat){
-  // diferencia contra el corte anterior guardado; si no hay, uso de Conc
+function empConsumo(db, corte, mat, dias){
+  // primero el total de traslados de la semana; si no hay, diferencia
+  // contra el corte anterior guardado; si no hay, uso de Conc
+  const tras = empTrasSemana(db, dias || empSemana(empHoy()))[mat];
+  if (tras && tras.hay) return tras.total;
   const fechas = Object.keys(db.cortes).filter(f => f < empHoy()).sort();
   const hoy = empTotal(corte, mat);
   if (fechas.length && hoy != null){
@@ -1225,6 +1284,73 @@ function renderEmpUso(db, corte){
     'Cajas usadas según los registros del día más reciente (' + fmtDate(u.fecha) + '). Solo los insumos de caja salen de ahí; el resto se ve en el consumo del reporte semanal.';
 }
 
+/* Traslados a producción: captura del día y tabla semanal LU-SAB.
+   El total semanal por material es el consumo del reporte. */
+function empSelectTrasMaterial(i){
+  if (i < 0 || i >= EMP_CATALOGO.length) return;
+  empTrasIdx = i;
+  renderEmpaque();
+  const inp = document.getElementById('empTrasInput'); inp.focus(); inp.select();
+}
+function empAgregarTraslado(){
+  const inp = document.getElementById('empTrasInput');
+  const cant = Number(inp.value);
+  if (!cant || isNaN(cant) || cant <= 0){
+    showToast('Captura la cantidad a trasladar.');
+    inp.focus(); return;
+  }
+  const db = empLoad();
+  const ahora = new Date();
+  empTrasDia(db, empHoy()).push({
+    mat: EMP_CATALOGO[empTrasIdx].mat, cant: cant,
+    hora: String(ahora.getHours()).padStart(2,'0') + ':' + String(ahora.getMinutes()).padStart(2,'0')
+  });
+  empSave(db);
+  inp.value = '';
+  renderEmpaque();
+  showToast('Traslado registrado: ' + EMP_CATALOGO[empTrasIdx].mat + ' · ' + fmt(cant));
+  inp.focus();
+}
+function empBorrarTraslado(i){
+  const db = empLoad();
+  const lista = empTrasDia(db, empHoy());
+  if (i < 0 || i >= lista.length) return;
+  const t = lista.splice(i, 1)[0];
+  empSave(db);
+  renderEmpaque();
+  showToast('Traslado borrado: ' + t.mat + ' · ' + fmt(t.cant));
+}
+document.getElementById('empTrasInput').addEventListener('keydown', e => { if (e.key === 'Enter') empAgregarTraslado(); });
+function renderEmpTraslados(db){
+  const hoy = empHoy(), lista = empTrasDia(db, hoy);
+  const hoyPorMat = {};
+  lista.forEach(t => { hoyPorMat[t.mat] = (hoyPorMat[t.mat]||0) + t.cant; });
+  document.getElementById('empTrasMatGrid').innerHTML = EMP_CATALOGO.map((c,i) =>
+    '<button type="button" class="emp-mat-btn' + (i===empTrasIdx?' active':'') + (hoyPorMat[c.mat]?' counted':'') +
+    '" aria-pressed="' + (i===empTrasIdx) + '" onclick="empSelectTrasMaterial(' + i + ')">' +
+    c.mat + (hoyPorMat[c.mat] ? ' · ' + fmt(hoyPorMat[c.mat]) : '') + '</button>'
+  ).join('');
+  document.getElementById('empTrasMat').textContent = EMP_CATALOGO[empTrasIdx].mat;
+  document.getElementById('empTrasHoy').innerHTML = lista.length
+    ? lista.map((t,i) => '<div class="emp-tras-item"><span>' + t.mat + ' · ' + fmt(t.cant) +
+        (t.hora ? ' <span style="color:#5c6f63;font-weight:600">' + t.hora + '</span>' : '') +
+        '</span><button type="button" class="emp-tras-del" onclick="empBorrarTraslado(' + i + ')">Borrar</button></div>').join('')
+    : '<p style="color:#5c6f63;margin:0">Todavía no registras traslados hoy. Elige el material, captura la cantidad y toca «Agregar traslado».</p>';
+  const dias = empSemana(hoy), semana = empTrasSemana(db, dias);
+  const nombres = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  let html = '<table class="emp-table"><thead><tr><th>Material</th>' +
+    nombres.map((n,i) => '<th' + (dias[i]===hoy?' class="tras-hoy"':'') + '>' + n + '</th>').join('') +
+    '<th>Total</th></tr></thead><tbody>';
+  EMP_CATALOGO.forEach(c => {
+    const f = semana[c.mat];
+    html += '<tr><td class="mat">' + c.mat + '</td>' +
+      f.porDia.map((v,i) => '<td' + (dias[i]===hoy?' class="tras-hoy"':'') + '>' + (v ? fmt(v) : '') + '</td>').join('') +
+      '<td class="tras-total">' + (f.hay ? fmt(f.total) : '') + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('empTrasSemanal').innerHTML = html;
+}
+
 /* Reportes: stock semanal LU-SAB, estatus y stock actual con semáforo */
 function renderEmpReportes(db, corte){
   const conTotal = EMP_CATALOGO.map(c => ({ mat:c.mat, crit:c.crit, total:empTotal(corte, c.mat) }))
@@ -1242,13 +1368,7 @@ function renderEmpReportes(db, corte){
       (amarillos.length ? '<div class="emp-compra-sub">Prevenir</div>' + amarillos.map(item).join('') : '');
   const fechas = Object.keys(db.cortes).sort();
   const base = fechas.length ? fechas[fechas.length-1] : empHoy();
-  const d = new Date(base + 'T12:00:00');
-  const lunes = new Date(d); lunes.setDate(d.getDate() - ((d.getDay()+6) % 7));
-  const dias = [];
-  for (let i = 0; i < 6; i++){
-    const x = new Date(lunes); x.setDate(lunes.getDate() + i);
-    dias.push(x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'));
-  }
+  const dias = empSemana(base);
   const nombres = ['LU','MA','MIE','JUE','VIE','SAB'];
   let html = '<table class="emp-table"><thead><tr><th>Material</th>' +
     nombres.map(n => '<th>' + n + '</th>').join('') +
@@ -1258,7 +1378,7 @@ function renderEmpReportes(db, corte){
     const conDato = vals.filter(v => v != null);
     const total = conDato.length ? conDato[conDato.length-1] : null;
     const sem = empSemaforo(c.mat, total);
-    const consumo = empConsumo(db, corte, c.mat);
+    const consumo = empConsumo(db, corte, c.mat, dias);
     html += '<tr><td class="mat">' + c.mat + '</td>' +
       vals.map(v => '<td>' + (v == null ? '—' : fmt(v)) + '</td>').join('') +
       '<td class="' + (sem||'') + '">' + (total == null ? '—' : fmt(total)) + '</td>' +
