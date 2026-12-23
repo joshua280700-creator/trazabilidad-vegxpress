@@ -187,6 +187,12 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   .emp-mat-btn.counted { background:#e6f4ec; border-color:#178a52; }
   .emp-mat-btn.active { background:#178a52; border-color:#178a52; color:#fff; }
   @media (min-width:901px) { .emp-mat-grid { grid-template-columns:repeat(7,1fr); } .emp-mat-btn { font-size:15px; padding:14px 6px; } }
+  /* Selector de material: botones en computadora, lista desplegable en celular */
+  .emp-mat-select { display:none; width:100%; box-sizing:border-box; margin-bottom:16px; padding:14px 12px; border:2px solid #178a52; border-radius:12px; background:#f2faf5; color:#17352a; font-size:18px; font-weight:800; font-family:inherit; }
+  @media (max-width:700px) {
+    .emp-mat-grid { display:none; }
+    .emp-mat-select { display:block; }
+  }
   .emp-compra-item { display:flex; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:10px; margin-bottom:6px; font-size:15px; font-weight:700; color:#17352a; }
   .emp-compra-item.rojo { background:#fde3e3; }
   .emp-compra-item.amarillo { background:#fef3c7; }
@@ -396,6 +402,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
         <div class="emp-noprint">
           <div class="emp-select-label">Material a contar</div>
           <div class="emp-mat-grid" id="empMatGrid" role="group" aria-label="Elegir material a contar"></div>
+          <select class="emp-mat-select" id="empMatSelect" aria-label="Elegir material a contar" onchange="empSelectMaterial(this.value)"></select>
         </div>
         <div class="emp-prog" id="empProg"></div>
         <div class="emp-mat" id="empMat"></div>
@@ -415,6 +422,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
       <div class="chart-box emp-count emp-noprint">
         <div class="emp-select-label">Material a trasladar a producción</div>
         <div class="emp-mat-grid" id="empTrasMatGrid" role="group" aria-label="Elegir material a trasladar"></div>
+        <select class="emp-mat-select" id="empTrasMatSelect" aria-label="Elegir material a trasladar" onchange="empSelectTrasMaterial(this.value)"></select>
         <div class="emp-mat" id="empTrasMat"></div>
         <div class="emp-tras-form">
           <input class="emp-tras-input" id="empTrasInput" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Cantidad a trasladar">
@@ -1056,6 +1064,11 @@ function renderEmpaque(){
       '" aria-pressed="' + (i===empIdx) + '" onclick="empSelectMaterial(' + i + ')">' +
       c.mat + (contado ? ' ✓' : '') + '</button>';
   }).join('');
+  const selContar = document.getElementById('empMatSelect');
+  selContar.innerHTML = EMP_CATALOGO.map((c,i) =>
+    '<option value="' + i + '">' + c.mat + (corte.conteos[empAlmacen][c.mat] != null ? ' ✓' : '') + '</option>'
+  ).join('');
+  selContar.value = String(empIdx);
   document.getElementById('empCrit').textContent = 'Crítico: ' + fmt(cat.crit) + ' · Amarillo ' + fmt(cat.amMin) + ' a ' + fmt(cat.amMax);
   const inp = document.getElementById('empInput');
   const val = corte.conteos[empAlmacen][cat.mat];
@@ -1063,9 +1076,12 @@ function renderEmpaque(){
   empVerdict(corte, cat);
   document.getElementById('empPrev').disabled = empIdx === 0;
   document.getElementById('empNext').textContent = empIdx === EMP_CATALOGO.length-1 ? 'Terminar ✓' : 'Siguiente ▶';
-  const oN = Object.keys(corte.oracle).length + Object.keys(corte.oracleAlm).length;
+  const oMats = new Set(Object.keys(corte.oracle));
+  Object.values(corte.oracleAlm).forEach(o => Object.keys(o).forEach(m => oMats.add(m)));
   document.getElementById('oracleStatus').textContent = corte.oracleNombre
-    ? 'Oracle cargado: ' + oN + ' materiales reconocidos (' + corte.oracleNombre + ').'
+    ? 'Oracle cargado: ' + oMats.size + ' de ' + EMP_CATALOGO.length + ' materiales reconocidos' +
+      (corte.oracleUbicacion ? ' · Ubicación: ' + corte.oracleUbicacion : '') +
+      ' (' + corte.oracleNombre + ').'
     : 'Todavía no subes el Excel de Oracle de hoy.';
   const com = document.getElementById('empComentarios');
   if (document.activeElement !== com) com.value = corte.comentarios || '';
@@ -1160,8 +1176,58 @@ function empMatchMat(texto){
   }));
   return best;
 }
+/* Códigos de artículo de Oracle -> material del catálogo.
+   OJO: A905 (tarima nacional reciclada) como TARIMA C/R es un supuesto
+   por confirmar con Joshua. */
+const EMP_ORACLE_CODIGOS = {
+  'A101':'NAYLEA','A202':'IFCO 6413','A203':'IFCO 6423','A301':'GENERICA 40',
+  'A303':'BUSHEL 1/2','A304':'BUSHEL 1/4','A401':'ESQ 1.20','A402':'ESQ 1.70',
+  'A403':'LAM KRAFT','A501':'TARIMA NAC','A502':'TARIMA EXPO','A905':'TARIMA C/R',
+  'A701':'RAFIA BLANCA','A702':'FLEJE VERDE','A704':'EMPLAYE','A705':'FLEJE NEGRO',
+  'A801':'RIBBON GRA','A802':'RIBBON CHI','A803':'ETI COLORES',
+  'A804':'ETIQUE 3000','A805':'ETIQUE 1500'
+};
+function empAlmacenDeTexto(texto){
+  const n = empNorm(texto);
+  if (n.includes('HUERTO') || n.includes('BASAL')) return 'Huerto Basal';
+  if (n.includes('ALMACEN IND') || n.includes('INDIRECT')) return 'Almacén IND';
+  if (n.includes('PRODUCCION')) return 'Producción';
+  return null;
+}
 function empParseOracle(rows){
-  // columna de cantidad según encabezado, si viene
+  // Ubicación del reporte ("Ubicación: Mty - Producción") y columnas Físico:
+  // la primera es la de la ubicación, la última es el Total físico.
+  let ubicacion = null;
+  const colsFisico = [];
+  rows.slice(0, 20).forEach(r => {
+    if (!r) return;
+    r.forEach((c, i) => {
+      if (typeof c !== 'string') return;
+      if (!ubicacion && empNorm(c).startsWith('UBICACION')) ubicacion = empAlmacenDeTexto(c);
+      if (empNorm(c) === 'FISICO' && !colsFisico.includes(i)) colsFisico.push(i);
+    });
+  });
+  // Formato real de Oracle: código de artículo en la columna A.
+  // Solo entran los códigos del catálogo; el producto (chiles) se ignora.
+  const hayCodigos = rows.some(r => r && EMP_ORACLE_CODIGOS[String(r[0] == null ? '' : r[0]).trim().toUpperCase()]);
+  if (hayCodigos){
+    const colUbic = colsFisico.length ? colsFisico[0] : 5;
+    const colTotal = colsFisico.length ? colsFisico[colsFisico.length-1] : 12;
+    // Con ubicación se usa el Físico de la ubicación; sin ubicación, el Total.
+    const colCant = ubicacion ? colUbic : colTotal;
+    const porAlm = {}, total = {};
+    rows.forEach(r => {
+      if (!r) return;
+      const mat = EMP_ORACLE_CODIGOS[String(r[0] == null ? '' : r[0]).trim().toUpperCase()];
+      if (!mat) return;
+      const cant = num(r[colCant]);
+      const v = cant == null ? 0 : cant; // cantidad vacía = 0
+      if (ubicacion){ porAlm[ubicacion] = porAlm[ubicacion] || {}; porAlm[ubicacion][mat] = v; }
+      else total[mat] = v;
+    });
+    return { total, porAlm, ubicacion };
+  }
+  // Compatibilidad: Excel simple sin códigos, material por nombre parecido.
   let colCant = -1;
   for (const r of rows.slice(0, 15)){
     if (!r) continue;
@@ -1178,39 +1244,42 @@ function empParseOracle(rows){
     r.forEach(c => {
       if (typeof c !== 'string') return;
       if (!mat) mat = empMatchMat(c);
-      const n = empNorm(c);
-      if (n.includes('ALMACEN IND') || n === 'IND') alm = 'Almacén IND';
-      else if (n.includes('PRODUCCION')) alm = 'Producción';
-      else if (n.includes('HUERTO') || n.includes('BASAL') || n === 'HB') alm = 'Huerto Basal';
+      if (!alm) alm = empAlmacenDeTexto(c) ||
+        (empNorm(c) === 'IND' ? 'Almacén IND' : empNorm(c) === 'HB' ? 'Huerto Basal' : null);
     });
     if (!mat) return;
-    let cant = colCant >= 0 ? num(r[colCant]) : null;
+    // solo celdas numéricas puras cuentan como cantidad (no el 6413 del nombre)
+    const numCelda = c => (typeof c === 'number' || /^-?[\d.,]+$/.test(String(c == null ? '' : c).trim())) ? num(c) : null;
+    let cant = colCant >= 0 ? numCelda(r[colCant]) : null;
     if (cant == null){
-      const nums = r.map(c => num(c)).filter(v => v != null);
+      const nums = r.map(numCelda).filter(v => v != null);
       cant = nums.length ? nums[nums.length-1] : null;
     }
     if (cant == null) return;
     if (alm){ porAlm[alm] = porAlm[alm] || {}; porAlm[alm][mat] = (porAlm[alm][mat]||0) + cant; }
     else total[mat] = (total[mat]||0) + cant;
   });
-  return { total, porAlm };
+  return { total, porAlm, ubicacion };
 }
 function empHandleOracle(file){
   if (!file) return;
   const st = document.getElementById('oracleStatus');
   st.textContent = 'Leyendo ' + file.name + '…';
   const done = rows => {
-    const { total, porAlm } = empParseOracle(rows);
-    const n = Object.keys(total).length +
-      Object.values(porAlm).reduce((s,o) => s + Object.keys(o).length, 0);
+    const { total, porAlm, ubicacion } = empParseOracle(rows);
+    const mats = new Set(Object.keys(total));
+    Object.values(porAlm).forEach(o => Object.keys(o).forEach(m => mats.add(m)));
+    const n = mats.size;
     if (!n){
       st.textContent = 'No reconocí ningún material en ese archivo. Revisa que sea el Excel de Oracle con material y cantidad.';
       return;
     }
     const db = empLoad(), corte = empCorte(db, empHoy());
     corte.oracle = total; corte.oracleAlm = porAlm; corte.oracleNombre = file.name;
+    corte.oracleUbicacion = ubicacion || null;
     empSave(db); renderEmpaque();
-    showToast('Oracle cargado: ' + n + ' materiales reconocidos.');
+    showToast('Oracle cargado: ' + n + ' de ' + EMP_CATALOGO.length + ' materiales reconocidos' +
+      (ubicacion ? ' · ' + ubicacion : '') + '.');
   };
   if (/\.csv$/i.test(file.name)){
     const rd = new FileReader();
@@ -1286,8 +1355,9 @@ function renderEmpUso(db, corte){
 
 /* Traslados a producción: captura del día y tabla semanal LU-SAB.
    El total semanal por material es el consumo del reporte. */
-function empSelectTrasMaterial(i){
-  if (i < 0 || i >= EMP_CATALOGO.length) return;
+function empSelectTrasMaterial(v){
+  const i = Number(v);
+  if (isNaN(i) || i < 0 || i >= EMP_CATALOGO.length) return;
   empTrasIdx = i;
   renderEmpaque();
   const inp = document.getElementById('empTrasInput'); inp.focus(); inp.select();
@@ -1330,6 +1400,11 @@ function renderEmpTraslados(db){
     '" aria-pressed="' + (i===empTrasIdx) + '" onclick="empSelectTrasMaterial(' + i + ')">' +
     c.mat + (hoyPorMat[c.mat] ? ' · ' + fmt(hoyPorMat[c.mat]) : '') + '</button>'
   ).join('');
+  const selTras = document.getElementById('empTrasMatSelect');
+  selTras.innerHTML = EMP_CATALOGO.map((c,i) =>
+    '<option value="' + i + '">' + c.mat + (hoyPorMat[c.mat] ? ' · ' + fmt(hoyPorMat[c.mat]) : '') + '</option>'
+  ).join('');
+  selTras.value = String(empTrasIdx);
   document.getElementById('empTrasMat').textContent = EMP_CATALOGO[empTrasIdx].mat;
   document.getElementById('empTrasHoy').innerHTML = lista.length
     ? lista.map((t,i) => '<div class="emp-tras-item"><span>' + t.mat + ' · ' + fmt(t.cant) +
