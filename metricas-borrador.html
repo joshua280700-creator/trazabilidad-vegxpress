@@ -181,6 +181,9 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   .emp-alm button { flex:1; min-width:96px; padding:11px 6px; border:none; border-radius:12px; background:#dcebe2; color:#17352a; font-size:15px; font-weight:700; cursor:pointer; }
   .emp-alm button.active { background:#0f766e; color:#fff; }
   .emp-count { text-align:center; padding:20px 14px; }
+  .emp-select-label { display:block; color:#5c6f63; font-size:14px; font-weight:800; margin-bottom:6px; }
+  .emp-select { width:min(440px,100%); padding:14px 12px; border:3px solid #178a52; border-radius:14px; background:#fff; color:#17352a; font-size:20px; font-weight:800; font-family:inherit; cursor:pointer; outline:none; margin-bottom:14px; }
+  .emp-select:focus { border-color:#0f766e; background:#f2faf5; }
   .emp-prog { color:#5c6f63; font-size:14px; font-weight:700; }
   .emp-mat { font-size:34px; font-weight:800; color:#17352a; margin:8px 0 2px; line-height:1.15; }
   .emp-crit { color:#5c6f63; font-size:14px; margin-bottom:14px; }
@@ -373,6 +376,10 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
       </div>
       <div class="emp-alm emp-noprint" id="empAlmacenes"></div>
       <div class="chart-box emp-count">
+        <div class="emp-noprint">
+          <label class="emp-select-label" for="empMaterialSelect">Material a contar</label>
+          <select class="emp-select" id="empMaterialSelect" onchange="empSelectMaterial(this.value)" aria-label="Elegir material a contar"></select>
+        </div>
         <div class="emp-prog" id="empProg"></div>
         <div class="emp-mat" id="empMat"></div>
         <div class="emp-crit" id="empCrit"></div>
@@ -980,6 +987,8 @@ function renderEmpaque(){
   const contados = EMP_CATALOGO.filter(c => corte.conteos[empAlmacen][c.mat] != null).length;
   document.getElementById('empProg').textContent = empAlmacen + ' · Material ' + (empIdx+1) + ' de ' + EMP_CATALOGO.length + ' · ' + contados + ' contados';
   document.getElementById('empMat').textContent = cat.mat;
+  const sel = document.getElementById('empMaterialSelect');
+  if (sel && document.activeElement !== sel) sel.value = String(empIdx);
   document.getElementById('empCrit').textContent = 'Crítico: ' + fmt(cat.crit) + ' · Amarillo ' + fmt(cat.amMin) + ' a ' + fmt(cat.amMax);
   const inp = document.getElementById('empInput');
   const val = corte.conteos[empAlmacen][cat.mat];
@@ -1022,6 +1031,20 @@ function empVerdict(corte, cat){
   } else linea.textContent = '';
 }
 function empSetAlmacen(a){ empAlmacen = a; empIdx = 0; renderEmpaque(); }
+function empSelectMaterial(v){
+  empCommitInput();
+  const i = Number(v);
+  if (isNaN(i) || i < 0 || i >= EMP_CATALOGO.length) return;
+  empIdx = i;
+  renderEmpaque();
+  const inp = document.getElementById('empInput'); inp.focus(); inp.select();
+}
+(function empFillSelect(){
+  const sel = document.getElementById('empMaterialSelect');
+  if (!sel) return;
+  sel.innerHTML = EMP_CATALOGO.map((c,i) => '<option value="' + i + '">' + c.mat + '</option>').join('');
+  sel.value = String(empIdx);
+})();
 function empMove(dir){
   empCommitInput();
   if (dir > 0 && empIdx === EMP_CATALOGO.length-1){
