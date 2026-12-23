@@ -181,9 +181,16 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   .emp-alm button { flex:1; min-width:96px; padding:11px 6px; border:none; border-radius:12px; background:#dcebe2; color:#17352a; font-size:15px; font-weight:700; cursor:pointer; }
   .emp-alm button.active { background:#0f766e; color:#fff; }
   .emp-count { text-align:center; padding:20px 14px; }
-  .emp-select-label { display:block; color:#5c6f63; font-size:14px; font-weight:800; margin-bottom:6px; }
-  .emp-select { width:min(440px,100%); padding:14px 12px; border:3px solid #178a52; border-radius:14px; background:#fff; color:#17352a; font-size:20px; font-weight:800; font-family:inherit; cursor:pointer; outline:none; margin-bottom:14px; }
-  .emp-select:focus { border-color:#0f766e; background:#f2faf5; }
+  .emp-select-label { display:block; color:#5c6f63; font-size:14px; font-weight:800; margin-bottom:8px; }
+  .emp-mat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:100%; margin-bottom:16px; }
+  .emp-mat-btn { padding:12px 4px; border:2px solid #cfe3d6; border-radius:12px; background:#fff; color:#17352a; font-size:14px; font-weight:800; font-family:inherit; cursor:pointer; line-height:1.2; }
+  .emp-mat-btn.counted { background:#e6f4ec; border-color:#178a52; }
+  .emp-mat-btn.active { background:#178a52; border-color:#178a52; color:#fff; }
+  @media (min-width:901px) { .emp-mat-grid { grid-template-columns:repeat(7,1fr); } .emp-mat-btn { font-size:15px; padding:14px 6px; } }
+  .emp-compra-item { display:flex; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:10px; margin-bottom:6px; font-size:15px; font-weight:700; color:#17352a; }
+  .emp-compra-item.rojo { background:#fde3e3; }
+  .emp-compra-item.amarillo { background:#fef3c7; }
+  .emp-compra-sub { color:#5c6f63; font-size:14px; font-weight:800; margin:12px 0 6px; }
   .emp-prog { color:#5c6f63; font-size:14px; font-weight:700; }
   .emp-mat { font-size:34px; font-weight:800; color:#17352a; margin:8px 0 2px; line-height:1.15; }
   .emp-crit { color:#5c6f63; font-size:14px; margin-bottom:14px; }
@@ -377,8 +384,8 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
       <div class="emp-alm emp-noprint" id="empAlmacenes"></div>
       <div class="chart-box emp-count">
         <div class="emp-noprint">
-          <label class="emp-select-label" for="empMaterialSelect">Material a contar</label>
-          <select class="emp-select" id="empMaterialSelect" onchange="empSelectMaterial(this.value)" aria-label="Elegir material a contar"></select>
+          <div class="emp-select-label">Material a contar</div>
+          <div class="emp-mat-grid" id="empMatGrid" role="group" aria-label="Elegir material a contar"></div>
         </div>
         <div class="emp-prog" id="empProg"></div>
         <div class="emp-mat" id="empMat"></div>
@@ -400,6 +407,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     </div>
 
     <div id="empReportes" style="display:none">
+      <div class="chart-box"><h3>Para comprar</h3><div id="empCompra"></div></div>
       <div class="chart-box"><h3>Stock semanal</h3><div class="emp-table-wrap" id="empSemanal"></div>
       <p class="emp-note">✓ = arriba del crítico · ✗ = en rojo, hay que comprar. Amarillo = prevenir.</p></div>
       <div class="chart-box"><h3>Stock actual</h3><div id="empStockBars"></div></div>
@@ -987,8 +995,12 @@ function renderEmpaque(){
   const contados = EMP_CATALOGO.filter(c => corte.conteos[empAlmacen][c.mat] != null).length;
   document.getElementById('empProg').textContent = empAlmacen + ' · Material ' + (empIdx+1) + ' de ' + EMP_CATALOGO.length + ' · ' + contados + ' contados';
   document.getElementById('empMat').textContent = cat.mat;
-  const sel = document.getElementById('empMaterialSelect');
-  if (sel && document.activeElement !== sel) sel.value = String(empIdx);
+  document.getElementById('empMatGrid').innerHTML = EMP_CATALOGO.map((c,i) => {
+    const contado = corte.conteos[empAlmacen][c.mat] != null;
+    return '<button type="button" class="emp-mat-btn' + (i===empIdx?' active':'') + (contado?' counted':'') +
+      '" aria-pressed="' + (i===empIdx) + '" onclick="empSelectMaterial(' + i + ')">' +
+      c.mat + (contado ? ' ✓' : '') + '</button>';
+  }).join('');
   document.getElementById('empCrit').textContent = 'Crítico: ' + fmt(cat.crit) + ' · Amarillo ' + fmt(cat.amMin) + ' a ' + fmt(cat.amMax);
   const inp = document.getElementById('empInput');
   const val = corte.conteos[empAlmacen][cat.mat];
@@ -1013,10 +1025,7 @@ function empVerdict(corte, cat){
   } else {
     const sem = empSemaforo(cat.mat, total);
     v.className = 'emp-verdict ' + sem;
-    v.textContent = 'Total contado: ' + fmt(total) + ' · ' +
-      (sem==='rojo' ? '🔴 Rojo: ya es crítico, hay que comprar' :
-       sem==='amarillo' ? '🟡 Amarillo: prevenir, cerca del crítico' :
-       '🟢 Verde: bien de stock');
+    v.textContent = 'Total contado: ' + fmt(total);
   }
   const linea = document.getElementById('empOracleLine');
   const oAlm = corte.oracleAlm[empAlmacen] && corte.oracleAlm[empAlmacen][cat.mat];
@@ -1039,12 +1048,6 @@ function empSelectMaterial(v){
   renderEmpaque();
   const inp = document.getElementById('empInput'); inp.focus(); inp.select();
 }
-(function empFillSelect(){
-  const sel = document.getElementById('empMaterialSelect');
-  if (!sel) return;
-  sel.innerHTML = EMP_CATALOGO.map((c,i) => '<option value="' + i + '">' + c.mat + '</option>').join('');
-  sel.value = String(empIdx);
-})();
 function empMove(dir){
   empCommitInput();
   if (dir > 0 && empIdx === EMP_CATALOGO.length-1){
@@ -1224,6 +1227,19 @@ function renderEmpUso(db, corte){
 
 /* Reportes: stock semanal LU-SAB, estatus y stock actual con semáforo */
 function renderEmpReportes(db, corte){
+  const conTotal = EMP_CATALOGO.map(c => ({ mat:c.mat, crit:c.crit, total:empTotal(corte, c.mat) }))
+    .filter(f => f.total != null)
+    .map(f => ({ ...f, sem:empSemaforo(f.mat, f.total) }));
+  const rojos = conTotal.filter(f => f.sem === 'rojo');
+  const amarillos = conTotal.filter(f => f.sem === 'amarillo');
+  const item = f => '<div class="emp-compra-item ' + f.sem + '"><span>' +
+    (f.sem==='rojo'?'🔴 ':'🟡 ') + f.mat + '</span><span>Total ' + fmt(f.total) +
+    ' · Crítico ' + fmt(f.crit) + '</span></div>';
+  document.getElementById('empCompra').innerHTML = !conTotal.length
+    ? '<p style="color:#5c6f63;margin:0">Cuenta los materiales y aquí saldrá qué hay que comprar.</p>'
+    : (rojos.length ? rojos.map(item).join('')
+        : '<p style="color:#166534;font-weight:700;margin:0">Ningún material en rojo: nada urgente por comprar.</p>') +
+      (amarillos.length ? '<div class="emp-compra-sub">Prevenir</div>' + amarillos.map(item).join('') : '');
   const fechas = Object.keys(db.cortes).sort();
   const base = fechas.length ? fechas[fechas.length-1] : empHoy();
   const d = new Date(base + 'T12:00:00');
