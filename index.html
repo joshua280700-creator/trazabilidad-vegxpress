@@ -171,6 +171,74 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   .bar-track { background:#e8f2ec; border-radius:6px; height:18px; overflow:hidden; }
   .bar-fill { background:#1db954; height:100%; border-radius:6px; }
   .bar-row .pc { font-size:13px; font-weight:700; color:#17352a; text-align:right; }
+
+  /* ---- Inventario empaque ---- */
+  .empaque { padding:14px; }
+  .emp-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .emp-tabs button { flex:1; min-width:100px; padding:12px 8px; border:2px solid #178a52; border-radius:12px; background:#fff; color:#17352a; font-size:15px; font-weight:800; cursor:pointer; }
+  .emp-tabs button.active { background:#178a52; color:#fff; }
+  .emp-alm { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .emp-alm button { flex:1; min-width:96px; padding:11px 6px; border:none; border-radius:12px; background:#dcebe2; color:#17352a; font-size:15px; font-weight:700; cursor:pointer; }
+  .emp-alm button.active { background:#0f766e; color:#fff; }
+  .emp-count { text-align:center; padding:20px 14px; }
+  .emp-select-label { display:block; color:#5c6f63; font-size:14px; font-weight:800; margin-bottom:8px; }
+  .emp-mat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:100%; margin-bottom:16px; }
+  .emp-mat-btn { padding:12px 4px; border:2px solid #cfe3d6; border-radius:12px; background:#fff; color:#17352a; font-size:14px; font-weight:800; font-family:inherit; cursor:pointer; line-height:1.2; }
+  .emp-mat-btn.counted { background:#e6f4ec; border-color:#178a52; }
+  .emp-mat-btn.active { background:#178a52; border-color:#178a52; color:#fff; }
+  @media (min-width:901px) { .emp-mat-grid { grid-template-columns:repeat(7,1fr); } .emp-mat-btn { font-size:15px; padding:14px 6px; } }
+  /* Selector de material: botones en computadora, lista desplegable en celular */
+  .emp-mat-select { display:none; width:100%; box-sizing:border-box; margin-bottom:16px; padding:14px 12px; border:2px solid #178a52; border-radius:12px; background:#f2faf5; color:#17352a; font-size:18px; font-weight:800; font-family:inherit; }
+  @media (max-width:700px) {
+    .emp-mat-grid { display:none; }
+    .emp-mat-select { display:block; }
+  }
+  .emp-compra-item { display:flex; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:10px; margin-bottom:6px; font-size:15px; font-weight:700; color:#17352a; }
+  .emp-compra-item.rojo { background:#fde3e3; }
+  .emp-compra-item.amarillo { background:#fef3c7; }
+  .emp-compra-sub { color:#5c6f63; font-size:14px; font-weight:800; margin:12px 0 6px; }
+  .emp-prog { color:#5c6f63; font-size:14px; font-weight:700; }
+  .emp-mat { font-size:34px; font-weight:800; color:#17352a; margin:8px 0 2px; line-height:1.15; }
+  .emp-crit { color:#5c6f63; font-size:14px; margin-bottom:14px; }
+  .emp-input { width:min(280px,90%); font-size:44px; font-weight:800; text-align:center; padding:10px; border:3px solid #178a52; border-radius:16px; color:#17352a; outline:none; font-family:inherit; }
+  .emp-input:focus { border-color:#0f766e; background:#f2faf5; }
+  .emp-verdict { margin:14px auto 4px; max-width:440px; border-radius:12px; padding:12px; font-size:16px; font-weight:800; background:#eef1f2; color:#5c6f63; }
+  .emp-verdict.rojo { background:#fde3e3; color:#991b1b; }
+  .emp-verdict.amarillo { background:#fef3c7; color:#92400e; }
+  .emp-verdict.verde { background:#d9f2e4; color:#166534; }
+  .emp-oracle-line { color:#5c6f63; font-size:14px; margin-top:8px; min-height:20px; }
+  .emp-nav { display:flex; gap:10px; justify-content:center; margin-top:16px; }
+  .emp-nav button { flex:1; max-width:220px; padding:14px; border:none; border-radius:12px; font-size:16px; font-weight:800; cursor:pointer; background:#dcebe2; color:#17352a; }
+  .emp-nav button.next { background:#178a52; color:#fff; }
+  .emp-nav button:disabled { opacity:.45; cursor:default; }
+  .emp-upload { text-align:center; }
+  .emp-upload p { color:#5c6f63; font-size:14px; margin:6px 0 12px; }
+  .emp-status { font-size:14px; font-weight:700; color:#17352a; margin-top:10px; min-height:20px; }
+  .emp-table-wrap { overflow-x:auto; }
+  .emp-table { border-collapse:collapse; width:100%; font-size:13px; }
+  .emp-table th { background:#0f766e; color:#fff; padding:7px 8px; text-align:right; white-space:nowrap; }
+  .emp-table th:first-child { text-align:left; }
+  .emp-table td { padding:6px 8px; text-align:right; border-bottom:1px solid #e3ece6; white-space:nowrap; }
+  .emp-table td.mat { background:#0f766e; color:#fff; font-weight:700; text-align:left; }
+  .emp-table td.rojo { background:#fbd5d5; font-weight:800; }
+  .emp-table td.amarillo { background:#fef3c7; font-weight:800; }
+  .emp-table td.verde { background:#d9f2e4; font-weight:800; }
+  .emp-table td.est { text-align:center; font-weight:800; }
+  .emp-comment { width:100%; min-height:76px; font-size:15px; padding:10px 12px; border:2px solid #cfe3d6; border-radius:12px; font-family:inherit; color:#17352a; }
+  .emp-note { color:#5c6f63; font-size:13px; margin:8px 0 0; }
+  .emp-tras-form { display:flex; gap:10px; flex-wrap:wrap; align-items:stretch; justify-content:center; margin-top:6px; }
+  .emp-tras-input { width:min(200px,60%); font-size:34px; font-weight:800; text-align:center; padding:8px; border:3px solid #178a52; border-radius:14px; color:#17352a; outline:none; font-family:inherit; }
+  .emp-tras-input:focus { border-color:#0f766e; background:#f2faf5; }
+  .emp-tras-add { flex:1; min-width:170px; max-width:280px; padding:14px; border:none; border-radius:12px; background:#178a52; color:#fff; font-size:16px; font-weight:800; cursor:pointer; font-family:inherit; }
+  .emp-tras-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:10px; background:#eef6f1; margin-bottom:6px; font-size:15px; font-weight:700; color:#17352a; }
+  .emp-tras-del { border:none; background:#fde3e3; color:#991b1b; border-radius:9px; padding:8px 12px; font-size:14px; font-weight:800; cursor:pointer; font-family:inherit; }
+  .emp-table td.tras-total { background:#37b268; color:#fff; font-weight:800; }
+  .emp-table td.tras-hoy, .emp-table th.tras-hoy { background:#fef3c7; }
+  .emp-table th.tras-hoy { color:#17352a; }
+  @media print {
+    .emp-tabs, .emp-alm, .emp-nav, .emp-upload, .emp-noprint { display:none !important; }
+    .empaque .chart-box { box-shadow:none; border:1px solid #dfe8e0; }
+  }
 </style>
 </head>
 <body>
@@ -180,6 +248,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
   <h3>Reporte de Trazabilidad</h3>
   <button id="tabReporte" class="active" onclick="showView('reporte')">Reporte por folio</button>
   <button id="tabMetricas" onclick="showView('metricas')">Métricas de rendimiento</button>
+  <button id="tabEmpaque" onclick="showView('empaque')">Inventario empaque</button>
 </nav>
 <div class="dash">
   <div class="top" id="topGrid">
@@ -311,26 +380,103 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     <div class="chart-box"><h3>Tarimas PT por mes</h3><div id="chartTarimas"></div></div>
     <p style="color:#5c6f63;font-size:13px">Folios usados en la fecha seleccionada. Toca un folio para ver su reporte completo.</p>
   </div>
+
+  <div class="empaque" id="empaqueView" style="display:none">
+    <div class="emp-tabs emp-noprint">
+      <button id="empTabContar" class="active" onclick="empShowTab('contar')">Contar</button>
+      <button id="empTabTraslados" onclick="empShowTab('traslados')">Traslados</button>
+      <button id="empTabUso" onclick="empShowTab('uso')">Uso de hoy</button>
+      <button id="empTabReportes" onclick="empShowTab('reportes')">Reportes</button>
+    </div>
+
+    <div id="empContar">
+      <div class="chart-box emp-upload emp-noprint">
+        <h3>Existencias en Oracle</h3>
+        <p>Sube el Excel que descargas de Oracle y la página reconoce los materiales sola.</p>
+        <label class="upload-btn" for="oracleInput">Subir Excel de Oracle</label>
+        <input id="oracleInput" type="file" accept=".xlsx,.xls,.csv" hidden>
+        <div class="emp-status" id="oracleStatus"></div>
+      </div>
+      <div class="emp-alm emp-noprint" id="empAlmacenes"></div>
+      <div class="chart-box emp-count">
+        <div class="emp-noprint">
+          <div class="emp-select-label">Material a contar</div>
+          <div class="emp-mat-grid" id="empMatGrid" role="group" aria-label="Elegir material a contar"></div>
+          <select class="emp-mat-select" id="empMatSelect" aria-label="Elegir material a contar" onchange="empSelectMaterial(this.value)"></select>
+        </div>
+        <div class="emp-prog" id="empProg"></div>
+        <div class="emp-mat" id="empMat"></div>
+        <div class="emp-crit" id="empCrit"></div>
+        <input class="emp-input" id="empInput" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Cantidad contada">
+        <div class="emp-verdict" id="empVerdict">Captura la cantidad contada</div>
+        <div class="emp-oracle-line" id="empOracleLine"></div>
+        <div class="emp-nav">
+          <button id="empPrev" onclick="empMove(-1)">◀ Anterior</button>
+          <button id="empNext" class="next" onclick="empMove(1)">Siguiente ▶</button>
+        </div>
+        <p class="emp-note">El conteo se guarda solo en este equipo, con la fecha de hoy.</p>
+      </div>
+    </div>
+
+    <div id="empTraslados" style="display:none">
+      <div class="chart-box emp-count emp-noprint">
+        <div class="emp-select-label">Material a trasladar a producción</div>
+        <div class="emp-mat-grid" id="empTrasMatGrid" role="group" aria-label="Elegir material a trasladar"></div>
+        <select class="emp-mat-select" id="empTrasMatSelect" aria-label="Elegir material a trasladar" onchange="empSelectTrasMaterial(this.value)"></select>
+        <div class="emp-mat" id="empTrasMat"></div>
+        <div class="emp-tras-form">
+          <input class="emp-tras-input" id="empTrasInput" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Cantidad a trasladar">
+          <button type="button" class="emp-tras-add" id="empTrasAdd" onclick="empAgregarTraslado()">Agregar traslado</button>
+        </div>
+        <p class="emp-note">Se registra con la fecha de hoy y se guarda solo en este equipo.</p>
+      </div>
+      <div class="chart-box emp-noprint"><h3>Traslados de hoy</h3><div id="empTrasHoy"></div></div>
+      <div class="chart-box"><h3>Traslado de material a producción</h3>
+        <div class="emp-table-wrap" id="empTrasSemanal"></div>
+        <p class="emp-note">Total semanal por material. Ese total es el consumo que sale en Reportes.</p></div>
+    </div>
+
+    <div id="empUso" style="display:none">
+      <div class="chart-box"><h3 id="empUsoTitle">Uso de hoy por insumo</h3><div id="empUsoBars"></div>
+      <p class="emp-note" id="empUsoNote"></p></div>
+    </div>
+
+    <div id="empReportes" style="display:none">
+      <div class="chart-box"><h3>Para comprar</h3><div id="empCompra"></div></div>
+      <div class="chart-box"><h3>Stock semanal</h3><div class="emp-table-wrap" id="empSemanal"></div>
+      <p class="emp-note">✓ = arriba del crítico · ✗ = en rojo, hay que comprar. Amarillo = prevenir.</p></div>
+      <div class="chart-box"><h3>Stock actual</h3><div id="empStockBars"></div></div>
+      <div class="chart-box"><h3>Comentarios del corte</h3>
+        <textarea class="emp-comment" id="empComentarios" placeholder="Ej. cajas vacías, material en camino, diferencia por revisar…"></textarea>
+        <p class="emp-note">Se guarda solo con el corte de hoy.</p>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
 let toastTimer=null;
 
 function toggleMenu(open){ document.getElementById('drawer').classList.toggle('open',open); document.getElementById('scrim').classList.toggle('open',open); }
+let currentView = 'reporte';
 function showView(v){
   toggleMenu(false);
-  const met = v==='metricas';
+  currentView = v;
+  const met = v==='metricas', emp = v==='empaque';
   document.getElementById('metricasView').style.display = met ? '' : 'none';
-  document.getElementById('dashboard').style.display = met ? 'none' : '';
-  document.getElementById('printBtn').style.display = met ? 'none' : '';
-  document.getElementById('semaBox').style.display = met ? 'none' : '';
-  document.getElementById('topGrid').style.gridTemplateColumns = met ? '1fr' : '';
-  document.getElementById('folioBox').style.display = met ? 'none' : '';
-  document.getElementById('viewTitle').textContent = met ? 'Métricas de rendimiento' : 'Reporte de Trazabilidad';
-  document.getElementById('viewSub').textContent = met ? 'Comparativa de rendimientos por fecha y producto' : 'Consulta de entradas, salidas y rendimientos por folio';
-  document.getElementById('tabReporte').classList.toggle('active',!met);
-  document.getElementById('tabMetricas').classList.toggle('active',met);
+  document.getElementById('empaqueView').style.display = emp ? '' : 'none';
+  document.getElementById('dashboard').style.display = (met || emp) ? 'none' : '';
+  document.getElementById('printBtn').style.display = (met || emp) ? 'none' : '';
+  document.getElementById('semaBox').style.display = (met || emp) ? 'none' : '';
+  document.getElementById('topGrid').style.gridTemplateColumns = (met || emp) ? '1fr' : '';
+  document.getElementById('folioBox').style.display = (met || emp) ? 'none' : '';
+  document.getElementById('viewTitle').textContent = emp ? 'Inventario empaque' : met ? 'Métricas de rendimiento' : 'Reporte de Trazabilidad';
+  document.getElementById('viewSub').textContent = emp ? 'Conteo por almacén, uso del día y stock contra el crítico' : met ? 'Comparativa de rendimientos por fecha y producto' : 'Consulta de entradas, salidas y rendimientos por folio';
+  document.getElementById('tabReporte').classList.toggle('active', v==='reporte');
+  document.getElementById('tabMetricas').classList.toggle('active', met);
+  document.getElementById('tabEmpaque').classList.toggle('active', emp);
   if (met) renderMetricas();
+  if (emp) renderEmpaque();
 }
 function useDates(){
   const set = new Set();
@@ -665,7 +811,7 @@ function setData(lots, meta){
   $('lastSync').textContent = meta && meta.when ? meta.when : '';
   $('baseMeta').textContent = (meta && meta.when ? meta.when + ' · ' : '') + DATA.length.toLocaleString('es-MX') + ' lotes';
   $('uploadPanel').style.display = 'none';
-  $('dashboard').style.display = '';
+  $('dashboard').style.display = currentView==='reporte' ? '' : 'none';
   $('baseChip').style.display = '';
   const def = DATA[0] ? DATA[0][0] : null;
   if (def != null) render(def);
@@ -822,6 +968,517 @@ async function boot(){
   }
 }
 (function init(){ boot(); })();
+/* ---- Inventario empaque ----
+   Catálogo fijo (crítico y rangos de Joshua, 23 dic 2026): el semáforo es
+   indicador de compra — amarillo prevenir, rojo comprar. Los huecos de la
+   regla original (Lam Kraft 400, Etique 3000 10) se tratan como amarillo. */
+const EMP_CATALOGO = [
+  ['NAYLEA',800,801,1000],['IFCO 6413',1000,1001,1300],['IFCO 6423',1000,1001,1300],
+  ['GENERICA 40',1500,1501,1700],['BUSHEL 1/2',500,501,800],['BUSHEL 1/4',300,301,500],
+  ['ESQ 1.20',700,701,1000],['ESQ 1.70',700,701,1000],['LAM KRAFT',400,400,600],
+  ['TARIMA NAC',30,31,40],['TARIMA EXPO',70,71,90],['TARIMA C/R',20,21,30],
+  ['RAFIA BLANCA',2,3,5],['FLEJE VERDE',5,6,10],['EMPLAYE',100,101,180],
+  ['FLEJE NEGRO',2,3,4],['RIBBON GRA',7,8,10],['RIBBON CHI',3,4,7],
+  ['ETI COLORES',2,3,6],['ETIQUE 3000',5,6,10],['ETIQUE 1500',2,3,4]
+].map(a => ({ mat:a[0], crit:a[1], amMin:a[2], amMax:a[3] }));
+const EMP_ALMACENES = ['Almacén IND','Producción','Huerto Basal'];
+const EMP_LS = 'trazabilidad-empaque-v1';
+let empAlmacen = EMP_ALMACENES[0], empIdx = 0, empTab = 'contar', empTrasIdx = 0;
+
+function empSemaforo(mat, total){
+  const c = EMP_CATALOGO.find(x => x.mat === mat);
+  if (!c || total == null) return null;
+  if (total < c.amMin) return 'rojo';
+  if (total <= c.amMax) return 'amarillo';
+  return 'verde';
+}
+function empHoy(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function empLoad(){
+  try { return JSON.parse(localStorage.getItem(EMP_LS)) || { cortes:{} }; }
+  catch(e){ return { cortes:{} }; }
+}
+function empSave(db){ try { localStorage.setItem(EMP_LS, JSON.stringify(db)); } catch(e){} }
+function empCorte(db, fecha){
+  if (!db.cortes[fecha]) db.cortes[fecha] = { conteos:{}, oracle:{}, oracleAlm:{}, comentarios:'' };
+  EMP_ALMACENES.forEach(a => { if (!db.cortes[fecha].conteos[a]) db.cortes[fecha].conteos[a] = {}; });
+  return db.cortes[fecha];
+}
+function empFechaISO(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function empSemana(base){
+  const d = new Date(base + 'T12:00:00');
+  const lunes = new Date(d); lunes.setDate(d.getDate() - ((d.getDay()+6) % 7));
+  const dias = [];
+  for (let i = 0; i < 6; i++){
+    const x = new Date(lunes); x.setDate(lunes.getDate() + i);
+    dias.push(empFechaISO(x));
+  }
+  return dias;
+}
+function empTrasDia(db, fecha){
+  if (!db.traslados) db.traslados = {};
+  if (!Array.isArray(db.traslados[fecha])) db.traslados[fecha] = [];
+  return db.traslados[fecha];
+}
+function empTrasSemana(db, dias){
+  // { mat: { porDia:[6], total, hay } } sumando los traslados de la semana
+  const out = {};
+  EMP_CATALOGO.forEach(c => { out[c.mat] = { porDia:dias.map(() => 0), total:0, hay:false }; });
+  dias.forEach((f, i) => (db.traslados && db.traslados[f] || []).forEach(t => {
+    if (!out[t.mat]) return;
+    out[t.mat].porDia[i] += t.cant; out[t.mat].total += t.cant; out[t.mat].hay = true;
+  }));
+  return out;
+}
+function empTotal(corte, mat){
+  let t = null;
+  EMP_ALMACENES.forEach(a => { const v = corte.conteos[a][mat]; if (v != null) t = (t||0) + v; });
+  return t;
+}
+function empShowTab(t){
+  empTab = t;
+  ['contar','traslados','uso','reportes'].forEach(x => {
+    document.getElementById('emp' + x[0].toUpperCase() + x.slice(1)).style.display = x===t ? '' : 'none';
+    document.getElementById('empTab' + x[0].toUpperCase() + x.slice(1)).classList.toggle('active', x===t);
+  });
+  renderEmpaque();
+}
+function renderEmpaque(){
+  const db = empLoad(), corte = empCorte(db, empHoy());
+  // botones de almacén con avance
+  document.getElementById('empAlmacenes').innerHTML = EMP_ALMACENES.map(a => {
+    const n = EMP_CATALOGO.filter(c => corte.conteos[a][c.mat] != null).length;
+    return '<button class="' + (a===empAlmacen?'active':'') + '" onclick="empSetAlmacen(\'' + a + '\')">' + a + ' · ' + n + '/' + EMP_CATALOGO.length + '</button>';
+  }).join('');
+  const cat = EMP_CATALOGO[empIdx];
+  const contados = EMP_CATALOGO.filter(c => corte.conteos[empAlmacen][c.mat] != null).length;
+  document.getElementById('empProg').textContent = empAlmacen + ' · Material ' + (empIdx+1) + ' de ' + EMP_CATALOGO.length + ' · ' + contados + ' contados';
+  document.getElementById('empMat').textContent = cat.mat;
+  document.getElementById('empMatGrid').innerHTML = EMP_CATALOGO.map((c,i) => {
+    const contado = corte.conteos[empAlmacen][c.mat] != null;
+    return '<button type="button" class="emp-mat-btn' + (i===empIdx?' active':'') + (contado?' counted':'') +
+      '" aria-pressed="' + (i===empIdx) + '" onclick="empSelectMaterial(' + i + ')">' +
+      c.mat + (contado ? ' ✓' : '') + '</button>';
+  }).join('');
+  const selContar = document.getElementById('empMatSelect');
+  selContar.innerHTML = EMP_CATALOGO.map((c,i) =>
+    '<option value="' + i + '">' + c.mat + (corte.conteos[empAlmacen][c.mat] != null ? ' ✓' : '') + '</option>'
+  ).join('');
+  selContar.value = String(empIdx);
+  document.getElementById('empCrit').textContent = 'Crítico: ' + fmt(cat.crit) + ' · Amarillo ' + fmt(cat.amMin) + ' a ' + fmt(cat.amMax);
+  const inp = document.getElementById('empInput');
+  const val = corte.conteos[empAlmacen][cat.mat];
+  if (document.activeElement !== inp) inp.value = val == null ? '' : val;
+  empVerdict(corte, cat);
+  document.getElementById('empPrev').disabled = empIdx === 0;
+  document.getElementById('empNext').textContent = empIdx === EMP_CATALOGO.length-1 ? 'Terminar ✓' : 'Siguiente ▶';
+  const oMats = new Set(Object.keys(corte.oracle));
+  Object.values(corte.oracleAlm).forEach(o => Object.keys(o).forEach(m => oMats.add(m)));
+  document.getElementById('oracleStatus').textContent = corte.oracleNombre
+    ? 'Oracle cargado: ' + oMats.size + ' de ' + EMP_CATALOGO.length + ' materiales reconocidos' +
+      (corte.oracleUbicacion ? ' · Ubicación: ' + corte.oracleUbicacion : '') +
+      ' (' + corte.oracleNombre + ').'
+    : 'Todavía no subes el Excel de Oracle de hoy.';
+  const com = document.getElementById('empComentarios');
+  if (document.activeElement !== com) com.value = corte.comentarios || '';
+  if (empTab === 'traslados') renderEmpTraslados(db);
+  if (empTab === 'uso') renderEmpUso(db, corte);
+  if (empTab === 'reportes') renderEmpReportes(db, corte);
+}
+function empVerdict(corte, cat){
+  const total = empTotal(corte, cat.mat);
+  const v = document.getElementById('empVerdict');
+  if (total == null){
+    v.className = 'emp-verdict'; v.textContent = 'Captura la cantidad contada';
+  } else {
+    const sem = empSemaforo(cat.mat, total);
+    v.className = 'emp-verdict ' + sem;
+    v.textContent = 'Total contado: ' + fmt(total);
+  }
+  const linea = document.getElementById('empOracleLine');
+  const oAlm = corte.oracleAlm[empAlmacen] && corte.oracleAlm[empAlmacen][cat.mat];
+  const oTot = corte.oracle[cat.mat];
+  if (oAlm != null){
+    const fisico = corte.conteos[empAlmacen][cat.mat];
+    linea.textContent = 'Oracle en ' + empAlmacen + ': ' + fmt(oAlm) +
+      (fisico == null ? '' : ' · Diferencia: ' + fmt(fisico - oAlm) + (fisico === oAlm ? ' ✓ cuadrado' : ''));
+  } else if (oTot != null){
+    linea.textContent = 'Oracle (total): ' + fmt(oTot) +
+      (total == null ? '' : ' · Diferencia contra lo contado: ' + fmt(total - oTot) + (total === oTot ? ' ✓ cuadrado' : ''));
+  } else linea.textContent = '';
+}
+function empSetAlmacen(a){ empAlmacen = a; empIdx = 0; renderEmpaque(); }
+function empSelectMaterial(v){
+  empCommitInput();
+  const i = Number(v);
+  if (isNaN(i) || i < 0 || i >= EMP_CATALOGO.length) return;
+  empIdx = i;
+  renderEmpaque();
+  const inp = document.getElementById('empInput'); inp.focus(); inp.select();
+}
+function empMove(dir){
+  empCommitInput();
+  if (dir > 0 && empIdx === EMP_CATALOGO.length-1){
+    const db = empLoad(), corte = empCorte(db, empHoy());
+    const faltan = EMP_CATALOGO.filter(c => empTotal(corte, c.mat) == null).length;
+    showToast(faltan ? 'Corte guardado. Faltan ' + faltan + ' materiales por contar.' : 'Corte completo guardado ✓');
+    empShowTab('reportes'); return;
+  }
+  empIdx = Math.min(EMP_CATALOGO.length-1, Math.max(0, empIdx + dir));
+  renderEmpaque();
+  const inp = document.getElementById('empInput'); inp.focus(); inp.select();
+}
+function empCommitInput(){
+  const inp = document.getElementById('empInput');
+  const db = empLoad(), corte = empCorte(db, empHoy());
+  const mat = EMP_CATALOGO[empIdx].mat;
+  const v = inp.value.trim() === '' ? null : Number(inp.value);
+  if (v == null || isNaN(v) || v < 0) delete corte.conteos[empAlmacen][mat];
+  else corte.conteos[empAlmacen][mat] = v;
+  empSave(db);
+}
+document.getElementById('empInput').addEventListener('input', () => { empCommitInput(); renderEmpaque(); });
+document.getElementById('empInput').addEventListener('keydown', e => { if (e.key === 'Enter') empMove(1); });
+document.getElementById('empComentarios').addEventListener('input', e => {
+  const db = empLoad(), corte = empCorte(db, empHoy());
+  corte.comentarios = e.target.value; empSave(db);
+});
+
+/* Subir Excel de Oracle: reconoce material y cantidad por nombre parecido */
+function empNorm(s){
+  return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .toUpperCase().replace(/[^A-Z0-9\/]+/g,' ').trim().replace(/\s+/g,' ');
+}
+const EMP_ALIAS = [
+  ['NAYLEA',['NAYLEA','NYLEA']],['IFCO 6413',['IFCO 6413','6413']],['IFCO 6423',['IFCO 6423','6423']],
+  ['GENERICA 40',['GENERICA 40','GENERICA']],['BUSHEL 1/2',['BUSHEL 1/2']],['BUSHEL 1/4',['BUSHEL 1/4']],
+  ['ESQ 1.20',['ESQ 1 20','ESQUINERO 1 20']],['ESQ 1.70',['ESQ 1 70','ESQUINERO 1 70']],
+  ['LAM KRAFT',['LAM KRAFT','LAMINA KRAFT','KRAFT']],
+  ['TARIMA NAC',['TARIMA NAC','TARIMA NACIONAL']],['TARIMA EXPO',['TARIMA EXPO','TARIMA EXPORTACION']],
+  ['TARIMA C/R',['TARIMA C/R','TARIMA CR']],
+  ['RAFIA BLANCA',['RAFIA BLANCA','RAFIA']],['FLEJE VERDE',['FLEJE VERDE']],['EMPLAYE',['EMPLAYE']],
+  ['FLEJE NEGRO',['FLEJE NEGRO']],['RIBBON GRA',['RIBBON GRA','RIBBON GRANDE']],
+  ['RIBBON CHI',['RIBBON CHI','RIBBON CHICO']],
+  ['ETI COLORES',['ETI COLORES','ETIQUETA COLORES','ETIQUETAS COLORES']],
+  ['ETIQUE 3000',['ETIQUE 3000','ETIQUETA 3000','ETIQUETAS 3000']],
+  ['ETIQUE 1500',['ETIQUE 1500','ETIQUETA 1500','ETIQUETAS 1500']]
+];
+function empMatchMat(texto){
+  const t = ' ' + empNorm(texto) + ' ';
+  let best = null, bestLen = 0;
+  EMP_ALIAS.forEach(([mat, alias]) => alias.forEach(a => {
+    const an = empNorm(a);
+    if (t.includes(' ' + an + ' ') && an.length > bestLen){ best = mat; bestLen = an.length; }
+  }));
+  return best;
+}
+/* Códigos de artículo de Oracle -> material del catálogo.
+   OJO: A905 (tarima nacional reciclada) como TARIMA C/R es un supuesto
+   por confirmar con Joshua. */
+const EMP_ORACLE_CODIGOS = {
+  'A101':'NAYLEA','A202':'IFCO 6413','A203':'IFCO 6423','A301':'GENERICA 40',
+  'A303':'BUSHEL 1/2','A304':'BUSHEL 1/4','A401':'ESQ 1.20','A402':'ESQ 1.70',
+  'A403':'LAM KRAFT','A501':'TARIMA NAC','A502':'TARIMA EXPO','A905':'TARIMA C/R',
+  'A701':'RAFIA BLANCA','A702':'FLEJE VERDE','A704':'EMPLAYE','A705':'FLEJE NEGRO',
+  'A801':'RIBBON GRA','A802':'RIBBON CHI','A803':'ETI COLORES',
+  'A804':'ETIQUE 3000','A805':'ETIQUE 1500'
+};
+function empAlmacenDeTexto(texto){
+  const n = empNorm(texto);
+  if (n.includes('HUERTO') || n.includes('BASAL')) return 'Huerto Basal';
+  if (n.includes('ALMACEN IND') || n.includes('INDIRECT')) return 'Almacén IND';
+  if (n.includes('PRODUCCION')) return 'Producción';
+  return null;
+}
+function empParseOracle(rows){
+  // Ubicación del reporte ("Ubicación: Mty - Producción") y columnas Físico:
+  // la primera es la de la ubicación, la última es el Total físico.
+  let ubicacion = null;
+  const colsFisico = [];
+  rows.slice(0, 20).forEach(r => {
+    if (!r) return;
+    r.forEach((c, i) => {
+      if (typeof c !== 'string') return;
+      if (!ubicacion && empNorm(c).startsWith('UBICACION')) ubicacion = empAlmacenDeTexto(c);
+      if (empNorm(c) === 'FISICO' && !colsFisico.includes(i)) colsFisico.push(i);
+    });
+  });
+  // Formato real de Oracle: código de artículo en la columna A.
+  // Solo entran los códigos del catálogo; el producto (chiles) se ignora.
+  const hayCodigos = rows.some(r => r && EMP_ORACLE_CODIGOS[String(r[0] == null ? '' : r[0]).trim().toUpperCase()]);
+  if (hayCodigos){
+    const colUbic = colsFisico.length ? colsFisico[0] : 5;
+    const colTotal = colsFisico.length ? colsFisico[colsFisico.length-1] : 12;
+    // Con ubicación se usa el Físico de la ubicación; sin ubicación, el Total.
+    const colCant = ubicacion ? colUbic : colTotal;
+    const porAlm = {}, total = {};
+    rows.forEach(r => {
+      if (!r) return;
+      const mat = EMP_ORACLE_CODIGOS[String(r[0] == null ? '' : r[0]).trim().toUpperCase()];
+      if (!mat) return;
+      const cant = num(r[colCant]);
+      const v = cant == null ? 0 : cant; // cantidad vacía = 0
+      if (ubicacion){ porAlm[ubicacion] = porAlm[ubicacion] || {}; porAlm[ubicacion][mat] = v; }
+      else total[mat] = v;
+    });
+    return { total, porAlm, ubicacion };
+  }
+  // Compatibilidad: Excel simple sin códigos, material por nombre parecido.
+  let colCant = -1;
+  for (const r of rows.slice(0, 15)){
+    if (!r) continue;
+    r.forEach((c, i) => {
+      const n = empNorm(c);
+      if (/^(CANTIDAD|EXISTENCIA|EXISTENCIAS|STOCK|SALDO|ORACLE|TOTAL|FISICO)$/.test(n)) colCant = i;
+    });
+    if (colCant >= 0) break;
+  }
+  const total = {}, porAlm = {};
+  rows.forEach(r => {
+    if (!r) return;
+    let mat = null, alm = null;
+    r.forEach(c => {
+      if (typeof c !== 'string') return;
+      if (!mat) mat = empMatchMat(c);
+      if (!alm) alm = empAlmacenDeTexto(c) ||
+        (empNorm(c) === 'IND' ? 'Almacén IND' : empNorm(c) === 'HB' ? 'Huerto Basal' : null);
+    });
+    if (!mat) return;
+    // solo celdas numéricas puras cuentan como cantidad (no el 6413 del nombre)
+    const numCelda = c => (typeof c === 'number' || /^-?[\d.,]+$/.test(String(c == null ? '' : c).trim())) ? num(c) : null;
+    let cant = colCant >= 0 ? numCelda(r[colCant]) : null;
+    if (cant == null){
+      const nums = r.map(numCelda).filter(v => v != null);
+      cant = nums.length ? nums[nums.length-1] : null;
+    }
+    if (cant == null) return;
+    if (alm){ porAlm[alm] = porAlm[alm] || {}; porAlm[alm][mat] = (porAlm[alm][mat]||0) + cant; }
+    else total[mat] = (total[mat]||0) + cant;
+  });
+  return { total, porAlm, ubicacion };
+}
+function empHandleOracle(file){
+  if (!file) return;
+  const st = document.getElementById('oracleStatus');
+  st.textContent = 'Leyendo ' + file.name + '…';
+  const done = rows => {
+    const { total, porAlm, ubicacion } = empParseOracle(rows);
+    const mats = new Set(Object.keys(total));
+    Object.values(porAlm).forEach(o => Object.keys(o).forEach(m => mats.add(m)));
+    const n = mats.size;
+    if (!n){
+      st.textContent = 'No reconocí ningún material en ese archivo. Revisa que sea el Excel de Oracle con material y cantidad.';
+      return;
+    }
+    const db = empLoad(), corte = empCorte(db, empHoy());
+    corte.oracle = total; corte.oracleAlm = porAlm; corte.oracleNombre = file.name;
+    corte.oracleUbicacion = ubicacion || null;
+    empSave(db); renderEmpaque();
+    showToast('Oracle cargado: ' + n + ' de ' + EMP_CATALOGO.length + ' materiales reconocidos' +
+      (ubicacion ? ' · ' + ubicacion : '') + '.');
+  };
+  if (/\.csv$/i.test(file.name)){
+    const rd = new FileReader();
+    rd.onload = () => done(parseCSV(rd.result));
+    rd.readAsText(file);
+  } else {
+    if (typeof XLSX === 'undefined'){ st.textContent = 'No se pudo cargar el lector de Excel (revisa tu conexión) e inténtalo de nuevo.'; return; }
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const wb = XLSX.read(rd.result, { type:'array', cellDates:true });
+        let rows = [];
+        wb.SheetNames.forEach(nm => {
+          rows = rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[nm], { header:1, raw:true, defval:null }));
+        });
+        done(rows);
+      } catch(e){ st.textContent = 'No se pudo leer el archivo. Revisa que sea el Excel correcto.'; }
+    };
+    rd.readAsArrayBuffer(file);
+  }
+}
+document.getElementById('oracleInput').addEventListener('change', e => empHandleOracle(e.target.files[0]));
+
+/* Uso de hoy: cajas usadas por tipo de empaque en el día más reciente de Conc */
+const EMP_TIPO_CONC = { 'NAYLEA':'NAYLEA', '6413':'IFCO 6413', '6423':'IFCO 6423',
+  'GENERICA':'GENERICA 40', 'BUSHEL 1/2':'BUSHEL 1/2', 'BUSHEL 1/4':'BUSHEL 1/4' };
+function empUsoConc(){
+  const dates = useDates();
+  if (!dates.length) return null;
+  const fecha = dates[dates.length-1], uso = {};
+  DATA.forEach(r => (r[19]||[]).forEach(c => {
+    if (String(c[5]||'').split('|')[0] !== fecha || c[2] == null) return;
+    const mat = EMP_TIPO_CONC[String(c[3]||'').trim().toUpperCase()];
+    if (mat) uso[mat] = (uso[mat]||0) + c[2];
+  }));
+  return { fecha, uso };
+}
+function empConsumo(db, corte, mat, dias){
+  // primero el total de traslados de la semana; si no hay, diferencia
+  // contra el corte anterior guardado; si no hay, uso de Conc
+  const tras = empTrasSemana(db, dias || empSemana(empHoy()))[mat];
+  if (tras && tras.hay) return tras.total;
+  const fechas = Object.keys(db.cortes).filter(f => f < empHoy()).sort();
+  const hoy = empTotal(corte, mat);
+  if (fechas.length && hoy != null){
+    const antes = empTotal(empCorte(db, fechas[fechas.length-1]), mat);
+    if (antes != null) return Math.max(0, antes - hoy);
+  }
+  const u = empUsoConc();
+  return u && u.uso[mat] != null ? u.uso[mat] : null;
+}
+function renderEmpUso(db, corte){
+  const u = empUsoConc();
+  const filas = EMP_CATALOGO.map(c => ({ mat:c.mat, uso: u ? (u.uso[c.mat]||0) : null }))
+    .filter(f => f.uso);
+  document.getElementById('empUsoTitle').textContent =
+    'Uso de hoy por insumo' + (u ? ' · ' + fmtDate(u.fecha) : '');
+  if (!filas.length){
+    document.getElementById('empUsoBars').innerHTML =
+      '<p style="color:#5c6f63">Todavía no hay usos registrados para mostrar. Cuando la base traiga usos del día, aquí verás cuánto bajó cada insumo.</p>';
+    document.getElementById('empUsoNote').textContent = '';
+    return;
+  }
+  const max = Math.max(...filas.map(f => f.uso), 1);
+  document.getElementById('empUsoBars').innerHTML = filas.map(f =>
+    '<div class="bar-row" style="grid-template-columns:110px 1fr 76px;cursor:default"><span class="fl">' + f.mat +
+    '</span><div class="bar-track"><div class="bar-fill" style="background:#0f766e;width:' +
+    Math.max(2, Math.round(f.uso/max*100)) + '%"></div></div><span class="pc">' + fmt(f.uso) + '</span></div>'
+  ).join('');
+  document.getElementById('empUsoNote').textContent =
+    'Cajas usadas según los registros del día más reciente (' + fmtDate(u.fecha) + '). Solo los insumos de caja salen de ahí; el resto se ve en el consumo del reporte semanal.';
+}
+
+/* Traslados a producción: captura del día y tabla semanal LU-SAB.
+   El total semanal por material es el consumo del reporte. */
+function empSelectTrasMaterial(v){
+  const i = Number(v);
+  if (isNaN(i) || i < 0 || i >= EMP_CATALOGO.length) return;
+  empTrasIdx = i;
+  renderEmpaque();
+  const inp = document.getElementById('empTrasInput'); inp.focus(); inp.select();
+}
+function empAgregarTraslado(){
+  const inp = document.getElementById('empTrasInput');
+  const cant = Number(inp.value);
+  if (!cant || isNaN(cant) || cant <= 0){
+    showToast('Captura la cantidad a trasladar.');
+    inp.focus(); return;
+  }
+  const db = empLoad();
+  const ahora = new Date();
+  empTrasDia(db, empHoy()).push({
+    mat: EMP_CATALOGO[empTrasIdx].mat, cant: cant,
+    hora: String(ahora.getHours()).padStart(2,'0') + ':' + String(ahora.getMinutes()).padStart(2,'0')
+  });
+  empSave(db);
+  inp.value = '';
+  renderEmpaque();
+  showToast('Traslado registrado: ' + EMP_CATALOGO[empTrasIdx].mat + ' · ' + fmt(cant));
+  inp.focus();
+}
+function empBorrarTraslado(i){
+  const db = empLoad();
+  const lista = empTrasDia(db, empHoy());
+  if (i < 0 || i >= lista.length) return;
+  const t = lista.splice(i, 1)[0];
+  empSave(db);
+  renderEmpaque();
+  showToast('Traslado borrado: ' + t.mat + ' · ' + fmt(t.cant));
+}
+document.getElementById('empTrasInput').addEventListener('keydown', e => { if (e.key === 'Enter') empAgregarTraslado(); });
+function renderEmpTraslados(db){
+  const hoy = empHoy(), lista = empTrasDia(db, hoy);
+  const hoyPorMat = {};
+  lista.forEach(t => { hoyPorMat[t.mat] = (hoyPorMat[t.mat]||0) + t.cant; });
+  document.getElementById('empTrasMatGrid').innerHTML = EMP_CATALOGO.map((c,i) =>
+    '<button type="button" class="emp-mat-btn' + (i===empTrasIdx?' active':'') + (hoyPorMat[c.mat]?' counted':'') +
+    '" aria-pressed="' + (i===empTrasIdx) + '" onclick="empSelectTrasMaterial(' + i + ')">' +
+    c.mat + (hoyPorMat[c.mat] ? ' · ' + fmt(hoyPorMat[c.mat]) : '') + '</button>'
+  ).join('');
+  const selTras = document.getElementById('empTrasMatSelect');
+  selTras.innerHTML = EMP_CATALOGO.map((c,i) =>
+    '<option value="' + i + '">' + c.mat + (hoyPorMat[c.mat] ? ' · ' + fmt(hoyPorMat[c.mat]) : '') + '</option>'
+  ).join('');
+  selTras.value = String(empTrasIdx);
+  document.getElementById('empTrasMat').textContent = EMP_CATALOGO[empTrasIdx].mat;
+  document.getElementById('empTrasHoy').innerHTML = lista.length
+    ? lista.map((t,i) => '<div class="emp-tras-item"><span>' + t.mat + ' · ' + fmt(t.cant) +
+        (t.hora ? ' <span style="color:#5c6f63;font-weight:600">' + t.hora + '</span>' : '') +
+        '</span><button type="button" class="emp-tras-del" onclick="empBorrarTraslado(' + i + ')">Borrar</button></div>').join('')
+    : '<p style="color:#5c6f63;margin:0">Todavía no registras traslados hoy. Elige el material, captura la cantidad y toca «Agregar traslado».</p>';
+  const dias = empSemana(hoy), semana = empTrasSemana(db, dias);
+  const nombres = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  let html = '<table class="emp-table"><thead><tr><th>Material</th>' +
+    nombres.map((n,i) => '<th' + (dias[i]===hoy?' class="tras-hoy"':'') + '>' + n + '</th>').join('') +
+    '<th>Total</th></tr></thead><tbody>';
+  EMP_CATALOGO.forEach(c => {
+    const f = semana[c.mat];
+    html += '<tr><td class="mat">' + c.mat + '</td>' +
+      f.porDia.map((v,i) => '<td' + (dias[i]===hoy?' class="tras-hoy"':'') + '>' + (v ? fmt(v) : '') + '</td>').join('') +
+      '<td class="tras-total">' + (f.hay ? fmt(f.total) : '') + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('empTrasSemanal').innerHTML = html;
+}
+
+/* Reportes: stock semanal LU-SAB, estatus y stock actual con semáforo */
+function renderEmpReportes(db, corte){
+  const conTotal = EMP_CATALOGO.map(c => ({ mat:c.mat, crit:c.crit, total:empTotal(corte, c.mat) }))
+    .filter(f => f.total != null)
+    .map(f => ({ ...f, sem:empSemaforo(f.mat, f.total) }));
+  const rojos = conTotal.filter(f => f.sem === 'rojo');
+  const amarillos = conTotal.filter(f => f.sem === 'amarillo');
+  const item = f => '<div class="emp-compra-item ' + f.sem + '"><span>' +
+    (f.sem==='rojo'?'🔴 ':'🟡 ') + f.mat + '</span><span>Total ' + fmt(f.total) +
+    ' · Crítico ' + fmt(f.crit) + '</span></div>';
+  document.getElementById('empCompra').innerHTML = !conTotal.length
+    ? '<p style="color:#5c6f63;margin:0">Cuenta los materiales y aquí saldrá qué hay que comprar.</p>'
+    : (rojos.length ? rojos.map(item).join('')
+        : '<p style="color:#166534;font-weight:700;margin:0">Ningún material en rojo: nada urgente por comprar.</p>') +
+      (amarillos.length ? '<div class="emp-compra-sub">Prevenir</div>' + amarillos.map(item).join('') : '');
+  const fechas = Object.keys(db.cortes).sort();
+  const base = fechas.length ? fechas[fechas.length-1] : empHoy();
+  const dias = empSemana(base);
+  const nombres = ['LU','MA','MIE','JUE','VIE','SAB'];
+  let html = '<table class="emp-table"><thead><tr><th>Material</th>' +
+    nombres.map(n => '<th>' + n + '</th>').join('') +
+    '<th>Total</th><th>Crítico</th><th>Estatus</th><th>Consumo</th></tr></thead><tbody>';
+  EMP_CATALOGO.forEach(c => {
+    const vals = dias.map(f => db.cortes[f] ? empTotal(empCorte(db, f), c.mat) : null);
+    const conDato = vals.filter(v => v != null);
+    const total = conDato.length ? conDato[conDato.length-1] : null;
+    const sem = empSemaforo(c.mat, total);
+    const consumo = empConsumo(db, corte, c.mat, dias);
+    html += '<tr><td class="mat">' + c.mat + '</td>' +
+      vals.map(v => '<td>' + (v == null ? '—' : fmt(v)) + '</td>').join('') +
+      '<td class="' + (sem||'') + '">' + (total == null ? '—' : fmt(total)) + '</td>' +
+      '<td>' + fmt(c.crit) + '</td>' +
+      '<td class="est">' + (total == null ? '—' : sem === 'rojo' ? '✗' : '✓') + '</td>' +
+      '<td>' + (consumo == null ? '—' : fmt(consumo)) + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('empSemanal').innerHTML = html;
+  const stock = EMP_CATALOGO.map(c => ({ mat:c.mat, total:empTotal(corte, c.mat) }))
+    .filter(f => f.total != null);
+  if (!stock.length){
+    document.getElementById('empStockBars').innerHTML =
+      '<p style="color:#5c6f63">Cuenta el primer material y aquí aparecerá el stock actual con su semáforo.</p>';
+    return;
+  }
+  const max = Math.max(...stock.map(f => f.total), 1);
+  const colores = { rojo:'#dc2626', amarillo:'#eab308', verde:'#16a34a' };
+  document.getElementById('empStockBars').innerHTML = stock.map(f =>
+    '<div class="bar-row" style="grid-template-columns:110px 1fr 76px;cursor:default"><span class="fl">' + f.mat +
+    '</span><div class="bar-track"><div class="bar-fill" style="background:' + colores[empSemaforo(f.mat, f.total)] +
+    ';width:' + Math.max(2, Math.round(f.total/max*100)) + '%"></div></div><span class="pc">' + fmt(f.total) + '</span></div>'
+  ).join('');
+}
+
 </script>
 <div class="toast" id="toast"></div>
 </body>
