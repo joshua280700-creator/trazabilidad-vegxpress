@@ -435,6 +435,13 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
       <div class="chart-box"><h3>Traslado de material a producción</h3>
         <div class="emp-table-wrap" id="empTrasSemanal"></div>
         <p class="emp-note">Total semanal por material. Ese total es el consumo que sale en Reportes.</p></div>
+      <div class="chart-box emp-noprint"><h3>Consultar traslados por fechas</h3>
+        <p class="emp-note">Elige el rango y consulta lo guardado en la base común.</p>
+        <label>Desde <input type="date" id="empTrasDesde"></label>
+        <label>Hasta <input type="date" id="empTrasHasta"></label>
+        <button type="button" class="emp-tras-add" onclick="empConsultarTraslados()">Consultar</button>
+        <div id="empTrasConsulta" style="margin-top:10px"></div>
+      </div>
     </div>
 
     <div id="empUso" style="display:none">
@@ -1010,6 +1017,28 @@ function empTraerOracle(){
     corte.oracleNombre = 'base común';
     empSave(db); renderEmpaque();
   }).catch(() => {});
+}
+function empConsultarTraslados(){
+  const desde = document.getElementById('empTrasDesde').value;
+  const hasta = document.getElementById('empTrasHasta').value;
+  const box = document.getElementById('empTrasConsulta');
+  if (!desde || !hasta){ box.textContent = 'Elige fecha desde y hasta.'; return; }
+  box.textContent = 'Consultando base común…';
+  fetch(EMP_API + '?tipo=traslados&desde=' + desde + '&hasta=' + hasta)
+    .then(r => r.json()).then(j => {
+      const filas = (j && j.traslados) || [];
+      if (!filas.length){ box.textContent = 'Sin traslados en ese rango.'; return; }
+      const porMat = {};
+      filas.forEach(f => { porMat[f.material] = (porMat[f.material]||0) + (Number(f.cantidad)||0); });
+      let html = '<p><strong>' + filas.length + ' traslados</strong> del ' +
+        desde.split('-').reverse().join('/') + ' al ' + hasta.split('-').reverse().join('/') + '</p>';
+      html += '<div class="emp-table-wrap"><table class="emp-table"><thead><tr><th>Material</th><th>Total</th></tr></thead><tbody>' +
+        Object.keys(porMat).sort().map(m => '<tr><td>' + m + '</td><td>' + fmt(porMat[m]) + '</td></tr>').join('') +
+        '</tbody></table></div>';
+      html += filas.map(f => '<div>' + f.fecha.split('-').reverse().join('/') + ' ' + f.hora +
+        ' · ' + f.material + ' · ' + fmt(Number(f.cantidad)||0) + '</div>').join('');
+      box.innerHTML = html;
+    }).catch(() => { box.textContent = 'No se pudo consultar la base común. Revisa tu conexión.'; });
 }
 function empGuardarCorte(){
   const db = empLoad(), corte = empCorte(db, empHoy());
