@@ -414,7 +414,8 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
           <button id="empPrev" onclick="empMove(-1)">◀ Anterior</button>
           <button id="empNext" class="next" onclick="empMove(1)">Siguiente ▶</button>
         </div>
-        <p class="emp-note">El conteo se guarda solo en este equipo, con la fecha de hoy.</p>
+        <button type="button" class="emp-tras-add emp-noprint" onclick="empGuardarCorte()">Guardar corte en base común</button>
+        <p class="emp-note">El conteo se guarda en este equipo; con «Guardar corte» cae en la base común.</p>
       </div>
     </div>
 
@@ -428,7 +429,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
           <input class="emp-tras-input" id="empTrasInput" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Cantidad a trasladar">
           <button type="button" class="emp-tras-add" id="empTrasAdd" onclick="empAgregarTraslado()">Agregar traslado</button>
         </div>
-        <p class="emp-note">Se registra con la fecha de hoy y se guarda solo en este equipo.</p>
+        <p class="emp-note">Se registra con la fecha de hoy y cae en la base común.</p>
       </div>
       <div class="chart-box emp-noprint"><h3>Traslados de hoy</h3><div id="empTrasHoy"></div></div>
       <div class="chart-box"><h3>Traslado de material a producción</h3>
@@ -476,7 +477,7 @@ function showView(v){
   document.getElementById('tabMetricas').classList.toggle('active', met);
   document.getElementById('tabEmpaque').classList.toggle('active', emp);
   if (met) renderMetricas();
-  if (emp) renderEmpaque();
+  if (emp){ renderEmpaque(); empTraerOracle(); }
 }
 function useDates(){
   const set = new Set();
@@ -983,6 +984,48 @@ const EMP_CATALOGO = [
 ].map(a => ({ mat:a[0], crit:a[1], amMin:a[2], amMax:a[3] }));
 const EMP_ALMACENES = ['Almacén IND','Producción','Huerto Basal'];
 const EMP_LS = 'trazabilidad-empaque-v1';
+const EMP_API = 'https://script.google.com/macros/s/AKfycbwczeCvGFSvINPDMzi_kDuc9div67nagL0ucUt5IR3ViMyT3r3-owb3L-lkrdXsvusH/exec';
+const EMP_CODIGO_POR_MAT = {'NAYLEA':'A101','IFCO 6413':'A202','IFCO 6423':'A203','GENERICA 40':'A301','BUSHEL 1/2':'A303','BUSHEL 1/4':'A304','ESQ 1.20':'A401','ESQ 1.70':'A402','LAM KRAFT':'A403','TARIMA NAC':'A501','TARIMA EXPO':'A502','TARIMA C/R':'A905','RAFIA BLANCA':'A701','FLEJE VERDE':'A702','EMPLAYE':'A704','FLEJE NEGRO':'A705','RIBBON GRA':'A801','RIBBON CHI':'A802','ETI COLORES':'A803','ETIQUE 3000':'A804','ETIQUE 1500':'A805'};
+let empOracleRemoto = null, empOraclePedido = false;
+function empPost(data){
+  return fetch(EMP_API, { method:'POST', mode:'no-cors',
+    headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+    body: JSON.stringify(data) });
+}
+function empHoraAhora(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function empTraerOracle(){
+  if (empOraclePedido) return; empOraclePedido = true;
+  fetch(EMP_API + '?tipo=oracle').then(r => r.json()).then(j => {
+    if (!j || !j.ok || !j.oracle) return;
+    empOracleRemoto = j.oracle;
+    const db = empLoad(), corte = empCorte(db, empHoy());
+    const total = {}, porAlm = {};
+    j.oracle.filas.forEach(f => {
+      if (j.oracle.ubicacion){ porAlm[j.oracle.ubicacion] = porAlm[j.oracle.ubicacion] || {}; porAlm[j.oracle.ubicacion][f.material] = Number(f.cantidad)||0; }
+      else total[f.material] = Number(f.cantidad)||0;
+    });
+    corte.oracle = total; corte.oracleAlm = porAlm;
+    corte.oracleUbicacion = j.oracle.ubicacion || null;
+    corte.oracleFecha = String(j.oracle.fecha).slice(0,10); corte.oracleHora = String(j.oracle.hora).slice(0,5);
+    corte.oracleNombre = 'base común';
+    empSave(db); renderEmpaque();
+  }).catch(() => {});
+}
+function empGuardarCorte(){
+  const db = empLoad(), corte = empCorte(db, empHoy());
+  const filas = [];
+  EMP_ALMACENES.forEach(a => EMP_CATALOGO.forEach(c => {
+    const v = corte.conteos[a][c.mat];
+    if (v == null) return;
+    const oAlm = corte.oracleAlm[a] && corte.oracleAlm[a][c.mat];
+    filas.push({ almacen:a, material:c.mat, codigo:EMP_CODIGO_POR_MAT[c.mat]||'',
+      fisico:v, oracle:(oAlm != null ? oAlm : (corte.oracle[c.mat] != null ? corte.oracle[c.mat] : '')) });
+  }));
+  if (!filas.length){ showToast('Todavía no cuentas ningún material.'); return; }
+  empPost({ tipo:'corte', fecha:empHoy(), hora:empHoraAhora(), filas:filas })
+    .then(() => showToast('Corte guardado en la base común: ' + filas.length + ' registros.'))
+    .catch(() => showToast('No se pudo guardar en la base común; quedó en este equipo.'));
+}
 let empAlmacen = EMP_ALMACENES[0], empIdx = 0, empTab = 'contar', empTrasIdx = 0;
 
 function empSemaforo(mat, total){
@@ -1078,11 +1121,19 @@ function renderEmpaque(){
   document.getElementById('empNext').textContent = empIdx === EMP_CATALOGO.length-1 ? 'Terminar ✓' : 'Siguiente ▶';
   const oMats = new Set(Object.keys(corte.oracle));
   Object.values(corte.oracleAlm).forEach(o => Object.keys(o).forEach(m => oMats.add(m)));
-  document.getElementById('oracleStatus').textContent = corte.oracleNombre
-    ? 'Oracle cargado: ' + oMats.size + ' de ' + EMP_CATALOGO.length + ' materiales reconocidos' +
+  const oSt = document.getElementById('oracleStatus');
+  if (corte.oracleNombre){
+    const fTxt = corte.oracleFecha ? corte.oracleFecha.split('-').reverse().join('/') : '';
+    oSt.textContent = 'Oracle actualizado: ' + (fTxt ? fTxt + (corte.oracleHora ? ', ' + corte.oracleHora : '') : 'hoy') +
+      ' · ' + oMats.size + ' de ' + EMP_CATALOGO.length + ' materiales' +
       (corte.oracleUbicacion ? ' · Ubicación: ' + corte.oracleUbicacion : '') +
-      ' (' + corte.oracleNombre + ').'
-    : 'Todavía no subes el Excel de Oracle de hoy.';
+      (corte.oracleFecha && corte.oracleFecha !== empHoy() ? ' · OJO: no es de hoy.' : '.');
+    oSt.style.color = (corte.oracleFecha && corte.oracleFecha !== empHoy()) ? '#b45309' : '';
+    oSt.style.fontWeight = (corte.oracleFecha && corte.oracleFecha !== empHoy()) ? '700' : '';
+  } else {
+    oSt.textContent = 'Todavía no hay instantánea de Oracle en la base común.';
+    oSt.style.color = ''; oSt.style.fontWeight = '';
+  }
   const com = document.getElementById('empComentarios');
   if (document.activeElement !== com) com.value = corte.comentarios || '';
   if (empTab === 'traslados') renderEmpTraslados(db);
@@ -1277,7 +1328,17 @@ function empHandleOracle(file){
     const db = empLoad(), corte = empCorte(db, empHoy());
     corte.oracle = total; corte.oracleAlm = porAlm; corte.oracleNombre = file.name;
     corte.oracleUbicacion = ubicacion || null;
+    corte.oracleFecha = empHoy(); corte.oracleHora = empHoraAhora();
     empSave(db); renderEmpaque();
+    const filasO = [];
+    if (ubicacion) Object.keys(porAlm[ubicacion] || {}).forEach(m =>
+      filasO.push({ material:m, codigo:EMP_CODIGO_POR_MAT[m]||'', cantidad:porAlm[ubicacion][m] }));
+    else Object.keys(total).forEach(m =>
+      filasO.push({ material:m, codigo:EMP_CODIGO_POR_MAT[m]||'', cantidad:total[m] }));
+    empPost({ tipo:'oracle', fecha:empHoy(), hora:empHoraAhora(),
+      ubicacion:ubicacion || '', filas:filasO })
+      .then(() => showToast('Instantánea de Oracle compartida en la base común.'))
+      .catch(() => showToast('Oracle cargado aquí; no se pudo compartir en la base común.'));
     showToast('Oracle cargado: ' + n + ' de ' + EMP_CATALOGO.length + ' materiales reconocidos' +
       (ubicacion ? ' · ' + ubicacion : '') + '.');
   };
@@ -1376,6 +1437,10 @@ function empAgregarTraslado(){
     hora: String(ahora.getHours()).padStart(2,'0') + ':' + String(ahora.getMinutes()).padStart(2,'0')
   });
   empSave(db);
+  empPost({ tipo:'traslado', fecha:empHoy(),
+    hora:String(ahora.getHours()).padStart(2,'0') + ':' + String(ahora.getMinutes()).padStart(2,'0'),
+    material:EMP_CATALOGO[empTrasIdx].mat,
+    codigo:EMP_CODIGO_POR_MAT[EMP_CATALOGO[empTrasIdx].mat]||'', cantidad:cant }).catch(() => {});
   inp.value = '';
   renderEmpaque();
   showToast('Traslado registrado: ' + EMP_CATALOGO[empTrasIdx].mat + ' · ' + fmt(cant));
