@@ -396,6 +396,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
         <label class="upload-btn" for="oracleInput">Subir Excel de Oracle</label>
         <input id="oracleInput" type="file" accept=".xlsx,.xls,.csv" hidden>
         <div class="emp-status" id="oracleStatus"></div>
+        <button type="button" class="emp-tras-add" onclick="empTraerOracle();showToast('Buscando la instantánea más reciente…')">Actualizar Oracle desde base común</button>
       </div>
       <div class="emp-alm emp-noprint" id="empAlmacenes"></div>
       <div class="chart-box emp-count">
@@ -451,8 +452,10 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
 
     <div id="empReportes" style="display:none">
       <div class="chart-box"><h3>Para comprar</h3><div id="empCompra"></div></div>
+      <div class="chart-box"><h3>Cuadre Almacén IND contra Oracle</h3><div id="empCuadreIND"></div>
+      <p class="emp-note">En indirectos no se cuenta físico: esperado = Oracle del día anterior menos traslados de hoy. Verde si cuadra con el Oracle de hoy, rojo si hay diferencia por verificar.</p></div>
       <div class="chart-box"><h3>Stock semanal</h3><div class="emp-table-wrap" id="empSemanal"></div>
-      <p class="emp-note">✓ = arriba del crítico · ✗ = en rojo, hay que comprar. Amarillo = prevenir.</p></div>
+      <p class="emp-note">✓ = arriba del crítico · ✗ = en rojo, hay que comprar. Amarillo = prevenir. Huerto Basal no suma a críticos, es solo control.</p></div>
       <div class="chart-box"><h3>Stock actual</h3><div id="empStockBars"></div></div>
       <div class="chart-box"><h3>Comentarios del corte</h3>
         <textarea class="emp-comment" id="empComentarios" placeholder="Ej. cajas vacías, material en camino, diferencia por revisar…"></textarea>
@@ -1001,8 +1004,7 @@ function empPost(data){
 }
 function empHoraAhora(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function empTraerOracle(){
-  if (empOraclePedido) return; empOraclePedido = true;
-  fetch(EMP_API + '?tipo=oracle').then(r => r.json()).then(j => {
+  fetch(EMP_API + '?tipo=oracle&_=' + Date.now()).then(r => r.json()).then(j => {
     if (!j || !j.ok || !j.oracle) return;
     empOracleRemoto = j.oracle;
     const db = empLoad(), corte = empCorte(db, empHoy());
@@ -1014,7 +1016,7 @@ function empTraerOracle(){
     corte.oracle = total; corte.oracleAlm = porAlm;
     corte.oracleUbicacion = j.oracle.ubicacion || null;
     corte.oracleFecha = String(j.oracle.fecha).slice(0,10); corte.oracleHora = String(j.oracle.hora).slice(0,5);
-    corte.oracleNombre = 'base común';
+    corte.oracleNombre = 'base común'; corte.oracleAnterior = j.oracle.anterior || null;
     empSave(db); renderEmpaque();
   }).catch(() => {});
 }
@@ -1107,8 +1109,11 @@ function empTrasSemana(db, dias){
   return out;
 }
 function empTotal(corte, mat){
+  // Huerto Basal (Santa Catarina) es solo control: no suma a criticos/compra.
   let t = null;
-  EMP_ALMACENES.forEach(a => { const v = corte.conteos[a][mat]; if (v != null) t = (t||0) + v; });
+  EMP_ALMACENES.filter(a => a !== 'Huerto Basal').forEach(a => {
+    const v = corte.conteos[a][mat]; if (v != null) t = (t||0) + v;
+  });
   return t;
 }
 function empShowTab(t){
@@ -1521,7 +1526,34 @@ function renderEmpTraslados(db){
 }
 
 /* Reportes: stock semanal LU-SAB, estatus y stock actual con semáforo */
+function renderEmpCuadreIND(db, corte){
+  const box = document.getElementById('empCuadreIND');
+  if (!box) return;
+  const ant = corte.oracleAnterior;
+  const hoyO = corte.oracleAlm['Almacén IND'] || corte.oracleAlm['Producción'] || corte.oracle;
+  if (!ant || !ant.filas || !ant.filas.length){
+    box.innerHTML = '<p style="color:#5c6f63;margin:0">Falta la instantánea de Oracle de un día anterior en la base común para cuadrar. Sube la de hoy y mañana ya se podrá comparar.</p>';
+    return;
+  }
+  const trasHoy = {};
+  empTrasDia(db, empHoy()).forEach(t => { trasHoy[t.mat] = (trasHoy[t.mat]||0) + t.cant; });
+  const antMap = {};
+  ant.filas.forEach(f => { antMap[f.material] = Number(f.cantidad)||0; });
+  let html = '<p>Anterior: ' + ant.fecha.split('-').reverse().join('/') + ' · Hoy: ' +
+    (corte.oracleFecha ? corte.oracleFecha.split('-').reverse().join('/') : 'hoy') + '</p>';
+  html += '<div class="emp-table-wrap"><table class="emp-table"><thead><tr><th>Material</th><th>Anterior</th><th>Trasladado hoy</th><th>Esperado</th><th>Oracle hoy</th><th>Diferencia</th></tr></thead><tbody>';
+  EMP_CATALOGO.forEach(c => {
+    if (antMap[c.mat] == null && hoyO[c.mat] == null) return;
+    const esperado = (antMap[c.mat]||0) - (trasHoy[c.mat]||0);
+    const dif = (hoyO[c.mat]||0) - esperado;
+    html += '<tr><td class="mat">' + c.mat + '</td><td>' + fmt(antMap[c.mat]||0) + '</td><td>' +
+      fmt(trasHoy[c.mat]||0) + '</td><td>' + fmt(esperado) + '</td><td>' + fmt(hoyO[c.mat]||0) +
+      '</td><td class="' + (dif === 0 ? 'verde' : 'rojo') + '">' + fmt(dif) + '</td></tr>';
+  });
+  box.innerHTML = html + '</tbody></table></div>';
+}
 function renderEmpReportes(db, corte){
+  renderEmpCuadreIND(db, corte);
   const conTotal = EMP_CATALOGO.map(c => ({ mat:c.mat, crit:c.crit, total:empTotal(corte, c.mat) }))
     .filter(f => f.total != null)
     .map(f => ({ ...f, sem:empSemaforo(f.mat, f.total) }));
