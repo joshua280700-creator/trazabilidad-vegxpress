@@ -460,6 +460,12 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
       <div class="chart-box"><h3>Stock semanal</h3><div class="emp-table-wrap" id="empSemanal"></div>
       <p class="emp-note">✓ = arriba del crítico · ✗ = en rojo, hay que comprar. Amarillo = prevenir. Huerto Basal no suma a críticos, es solo control.</p></div>
       <div class="chart-box"><h3>Stock actual</h3><div id="empStockBars"></div></div>
+      <div class="chart-box emp-noprint"><h3>Consultar corte de otro día</h3>
+        <p class="emp-note">Elige la fecha y consulta cómo terminó ese día, desde la base común.</p>
+        <label>Fecha <input type="date" id="empCorteFecha"></label>
+        <button type="button" class="emp-tras-add" onclick="empConsultarCorte()">Consultar</button>
+        <div id="empCorteConsulta" style="margin-top:10px"></div>
+      </div>
       <div class="chart-box"><h3>Comentarios del corte</h3>
         <textarea class="emp-comment" id="empComentarios" placeholder="Ej. cajas vacías, material en camino, diferencia por revisar…"></textarea>
         <p class="emp-note">Se guarda solo con el corte de hoy.</p>
@@ -1067,6 +1073,26 @@ function empTraerCorte(){
     });
     empSave(db); renderEmpaque();
   }).catch(() => {});
+}
+function empConsultarCorte(){
+  const fecha = document.getElementById('empCorteFecha').value;
+  const box = document.getElementById('empCorteConsulta');
+  if (!fecha){ box.textContent = 'Elige una fecha.'; return; }
+  box.textContent = 'Consultando base común…';
+  fetch(EMP_API + '?tipo=corte&fecha=' + fecha + '&_=' + Date.now())
+    .then(r => r.json()).then(j => {
+      const filas = (j && j.corte && j.corte.filas) || [];
+      if (!filas.length){ box.textContent = 'Sin corte guardado ese día.'; return; }
+      let html = '<p><strong>Corte del ' + fecha.split('-').reverse().join('/') + '</strong></p>';
+      EMP_ALMACENES.forEach(a => {
+        const delAlm = filas.filter(f => f.almacen === a);
+        if (!delAlm.length) return;
+        html += '<p><strong>' + a + '</strong></p><div class="emp-table-wrap"><table class="emp-table"><thead><tr><th>Material</th><th>Físico</th></tr></thead><tbody>' +
+          delAlm.map(f => '<tr><td class="mat">' + f.material + '</td><td>' + fmt(Number(f.fisico)||0) + '</td></tr>').join('') +
+          '</tbody></table></div>';
+      });
+      box.innerHTML = html;
+    }).catch(() => { box.textContent = 'No se pudo consultar la base común. Revisa tu conexión.'; });
 }
 function empGuardarCorte(){
   const db = empLoad(), corte = empCorte(db, empHoy());
