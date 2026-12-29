@@ -487,7 +487,7 @@ function showView(v){
   document.getElementById('tabMetricas').classList.toggle('active', met);
   document.getElementById('tabEmpaque').classList.toggle('active', emp);
   if (met) renderMetricas();
-  if (emp){ renderEmpaque(); empTraerOracle(); }
+  if (emp){ renderEmpaque(); empTraerOracle(); empTraerCorte(); }
 }
 function useDates(){
   const set = new Set();
@@ -1041,6 +1041,17 @@ function empConsultarTraslados(){
         ' · ' + f.material + ' · ' + fmt(Number(f.cantidad)||0) + '</div>').join('');
       box.innerHTML = html;
     }).catch(() => { box.textContent = 'No se pudo consultar la base común. Revisa tu conexión.'; });
+}
+function empTraerCorte(){
+  fetch(EMP_API + '?tipo=corte&_=' + Date.now()).then(r => r.json()).then(j => {
+    if (!j || !j.ok || !j.corte || !j.corte.filas || !j.corte.filas.length) return;
+    const db = empLoad();
+    const corte = empCorte(db, j.corte.fecha || empHoy());
+    j.corte.filas.forEach(f => {
+      if (corte.conteos[f.almacen]) corte.conteos[f.almacen][f.material] = Number(f.fisico)||0;
+    });
+    empSave(db); renderEmpaque();
+  }).catch(() => {});
 }
 function empGuardarCorte(){
   const db = empLoad(), corte = empCorte(db, empHoy());
