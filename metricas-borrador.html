@@ -453,7 +453,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     <div id="empReportes" style="display:none">
       <div class="chart-box"><h3>Para comprar</h3><div id="empCompra"></div></div>
       <div class="chart-box"><h3>Cuadre Almacén IND contra Oracle</h3><div id="empCuadreIND"></div>
-      <p class="emp-note">En indirectos no se cuenta físico: esperado = Oracle del día anterior menos traslados de hoy. Verde si cuadra con el Oracle de hoy, rojo si hay diferencia por verificar.</p></div>
+      <p class="emp-note">En indirectos no se cuenta físico: esperado = Oracle de Almacén IND del día anterior menos los traslados del día de la instantánea actual. Sube el Oracle de Almacén IND al cierre, ya registrados los traslados. Verde si cuadra, rojo si hay diferencia por verificar.</p></div>
       <div class="chart-box"><h3>Stock semanal</h3><div class="emp-table-wrap" id="empSemanal"></div>
       <p class="emp-note">✓ = arriba del crítico · ✗ = en rojo, hay que comprar. Amarillo = prevenir. Huerto Basal no suma a críticos, es solo control.</p></div>
       <div class="chart-box"><h3>Stock actual</h3><div id="empStockBars"></div></div>
@@ -1008,15 +1008,18 @@ function empTraerOracle(){
     if (!j || !j.ok || !j.oracle) return;
     empOracleRemoto = j.oracle;
     const db = empLoad(), corte = empCorte(db, empHoy());
-    const total = {}, porAlm = {};
-    j.oracle.filas.forEach(f => {
-      if (j.oracle.ubicacion){ porAlm[j.oracle.ubicacion] = porAlm[j.oracle.ubicacion] || {}; porAlm[j.oracle.ubicacion][f.material] = Number(f.cantidad)||0; }
-      else total[f.material] = Number(f.cantidad)||0;
-    });
-    corte.oracle = total; corte.oracleAlm = porAlm;
-    corte.oracleUbicacion = j.oracle.ubicacion || null;
-    corte.oracleFecha = String(j.oracle.fecha).slice(0,10); corte.oracleHora = String(j.oracle.hora).slice(0,5);
-    corte.oracleNombre = 'base común'; corte.oracleAnterior = j.oracle.anterior || null;
+    if (j.oracle.filas && j.oracle.filas.length){
+      const total = {}, porAlm = {};
+      j.oracle.filas.forEach(f => {
+        if (j.oracle.ubicacion){ porAlm[j.oracle.ubicacion] = porAlm[j.oracle.ubicacion] || {}; porAlm[j.oracle.ubicacion][f.material] = Number(f.cantidad)||0; }
+        else total[f.material] = Number(f.cantidad)||0;
+      });
+      corte.oracle = total; corte.oracleAlm = porAlm;
+      corte.oracleUbicacion = j.oracle.ubicacion || null;
+      corte.oracleFecha = String(j.oracle.fecha).slice(0,10); corte.oracleHora = String(j.oracle.hora).slice(0,5);
+      corte.oracleNombre = 'base común'; corte.oracleAnterior = j.oracle.anterior || null;
+    }
+    corte.oracleIND = j.oracle.ind || null;
     empSave(db); renderEmpaque();
   }).catch(() => {});
 }
@@ -1374,6 +1377,18 @@ function empHandleOracle(file){
     corte.oracle = total; corte.oracleAlm = porAlm; corte.oracleNombre = file.name;
     corte.oracleUbicacion = ubicacion || null;
     corte.oracleFecha = empHoy(); corte.oracleHora = empHoraAhora();
+    if (ubicacion === 'Almacén IND'){
+      const prevIND = corte.oracleIND;
+      const trasLocal = {};
+      empTrasDia(db, empHoy()).forEach(t => { trasLocal[t.mat] = (trasLocal[t.mat]||0) + t.cant; });
+      corte.oracleIND = {
+        actual: { fecha: empHoy(), hora: corte.oracleHora,
+          filas: Object.keys(porAlm[ubicacion] || {}).map(m =>
+            ({ material:m, codigo:EMP_CODIGO_POR_MAT[m]||'', cantidad:porAlm[ubicacion][m] })) },
+        anterior: (prevIND && prevIND.actual && prevIND.actual.fecha < empHoy())
+          ? prevIND.actual : (prevIND ? prevIND.anterior : null),
+        traslados: trasLocal };
+    }
     empSave(db); renderEmpaque();
     const filasO = [];
     if (ubicacion) Object.keys(porAlm[ubicacion] || {}).forEach(m =>
@@ -1540,19 +1555,25 @@ function renderEmpTraslados(db){
 function renderEmpCuadreIND(db, corte){
   const box = document.getElementById('empCuadreIND');
   if (!box) return;
-  const ant = corte.oracleAnterior;
-  const hoyO = corte.oracleAlm['Almacén IND'] || corte.oracleAlm['Producción'] || corte.oracle;
-  if (!ant || !ant.filas || !ant.filas.length){
-    box.innerHTML = '<p style="color:#5c6f63;margin:0">Falta la instantánea de Oracle de un día anterior en la base común para cuadrar. Sube la de hoy y mañana ya se podrá comparar.</p>';
+  const ind = corte.oracleIND;
+  const fBonita = f => String(f || '').split('-').reverse().join('/');
+  if (!ind || !ind.actual || !ind.actual.filas || !ind.actual.filas.length){
+    box.innerHTML = '<p style="color:#5c6f63;margin:0">Todavía no hay instantánea de Oracle de Almacén IND en la base común. Sube la de Almacén IND al cierre, ya registrados los traslados; esa queda como base y el siguiente día ya se podrá comparar.</p>';
     return;
   }
-  const trasHoy = {};
-  empTrasDia(db, empHoy()).forEach(t => { trasHoy[t.mat] = (trasHoy[t.mat]||0) + t.cant; });
+  if (!ind.anterior || !ind.anterior.filas || !ind.anterior.filas.length){
+    box.innerHTML = '<p style="color:#5c6f63;margin:0">Base de Almacén IND lista: ' + fBonita(ind.actual.fecha) +
+      '. El siguiente día que subas el Oracle de Almacén IND al cierre, aquí se compara contra esta base menos los traslados de ese día.</p>';
+    return;
+  }
+  const ant = ind.anterior;
+  const hoyO = {};
+  ind.actual.filas.forEach(f => { hoyO[f.material] = Number(f.cantidad)||0; });
+  const trasHoy = ind.traslados || {};
   const antMap = {};
   ant.filas.forEach(f => { antMap[f.material] = Number(f.cantidad)||0; });
-  let html = '<p>Anterior: ' + ant.fecha.split('-').reverse().join('/') + ' · Hoy: ' +
-    (corte.oracleFecha ? corte.oracleFecha.split('-').reverse().join('/') : 'hoy') + '</p>';
-  html += '<div class="emp-table-wrap"><table class="emp-table"><thead><tr><th>Material</th><th>Anterior</th><th>Trasladado hoy</th><th>Esperado</th><th>Oracle hoy</th><th>Diferencia</th></tr></thead><tbody>';
+  let html = '<p>Anterior: ' + fBonita(ant.fecha) + ' · Actual: ' + fBonita(ind.actual.fecha) + '</p>';
+  html += '<div class="emp-table-wrap"><table class="emp-table"><thead><tr><th>Material</th><th>Anterior</th><th>Trasladado ese día</th><th>Esperado</th><th>Oracle actual</th><th>Diferencia</th></tr></thead><tbody>';
   EMP_CATALOGO.forEach(c => {
     if (antMap[c.mat] == null && hoyO[c.mat] == null) return;
     const esperado = (antMap[c.mat]||0) - (trasHoy[c.mat]||0);
