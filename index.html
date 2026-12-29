@@ -461,10 +461,10 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
       <div class="chart-box"><h3>Stock semanal</h3><div class="emp-table-wrap" id="empSemanal"></div>
       <p class="emp-note">✓ = arriba del crítico · ✗ = en rojo, hay que comprar. Amarillo = prevenir. Huerto Basal no suma a críticos, es solo control.</p></div>
       <div class="chart-box"><h3>Stock actual</h3><div id="empStockBars"></div></div>
-      <div class="chart-box emp-noprint"><h3>Consultar corte de otro día</h3>
-        <p class="emp-note">Elige la fecha y consulta cómo terminó ese día, desde la base común.</p>
-        <label>Fecha <input type="date" id="empCorteFecha"></label>
-        <button type="button" class="emp-tras-add" onclick="empConsultarCorte()">Consultar</button>
+      <div class="chart-box"><h3>Consultar corte de otro día</h3>
+        <p class="emp-note emp-noprint">Elige la fecha y consulta cómo terminó ese día, desde la base común. Lo consultado también sale en la impresión.</p>
+        <label class="emp-noprint">Fecha <input type="date" id="empCorteFecha"></label>
+        <button type="button" class="emp-tras-add emp-noprint" onclick="empConsultarCorte()">Consultar</button>
         <div id="empCorteConsulta" style="margin-top:10px"></div>
       </div>
       <div class="chart-box"><h3>Comentarios del corte</h3>
