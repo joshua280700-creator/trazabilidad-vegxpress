@@ -415,6 +415,9 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
           <button id="empPrev" onclick="empMove(-1)">◀ Anterior</button>
           <button id="empNext" class="next" onclick="empMove(1)">Siguiente ▶</button>
         </div>
+        <div class="emp-noprint" style="margin:10px 0">
+          <label>Quién captura <input type="text" id="empQuien" placeholder="Tu nombre" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px"></label>
+        </div>
         <button type="button" class="emp-tras-add emp-noprint" onclick="empGuardarCorte()">Guardar corte en base común</button>
         <p class="emp-note">El conteo se guarda en este equipo; con «Guardar corte» cae en la base común.</p>
       </div>
@@ -1002,6 +1005,12 @@ function empPost(data){
     headers:{ 'Content-Type':'text/plain;charset=utf-8' },
     body: JSON.stringify(data) });
 }
+function empQuien(){
+  const inp = document.getElementById('empQuien');
+  const v = inp ? inp.value.trim() : '';
+  try { if (v) localStorage.setItem('trazabilidad-empaque-quien', v); } catch(e){}
+  return v || (function(){ try { return localStorage.getItem('trazabilidad-empaque-quien') || ''; } catch(e){ return ''; } })();
+}
 function empHoraAhora(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function empTraerOracle(){
   fetch(EMP_API + '?tipo=oracle&_=' + Date.now()).then(r => r.json()).then(j => {
@@ -1016,7 +1025,8 @@ function empTraerOracle(){
       });
       corte.oracle = total; corte.oracleAlm = porAlm;
       corte.oracleUbicacion = j.oracle.ubicacion || null;
-      corte.oracleFecha = String(j.oracle.fecha).slice(0,10); corte.oracleHora = String(j.oracle.hora).slice(0,5);
+      corte.oracleFecha = /^\d{4}-\d{2}-\d{2}$/.test(String(j.oracle.fecha).slice(0,10)) ? String(j.oracle.fecha).slice(0,10) : empHoy();
+    corte.oracleHora = /^\d{2}:\d{2}$/.test(String(j.oracle.hora).slice(0,5)) ? String(j.oracle.hora).slice(0,5) : '';
       corte.oracleNombre = 'base común'; corte.oracleAnterior = j.oracle.anterior || null;
     }
     corte.oracleIND = j.oracle.ind || null;
@@ -1049,7 +1059,9 @@ function empTraerCorte(){
   fetch(EMP_API + '?tipo=corte&_=' + Date.now()).then(r => r.json()).then(j => {
     if (!j || !j.ok || !j.corte || !j.corte.filas || !j.corte.filas.length) return;
     const db = empLoad();
-    const corte = empCorte(db, j.corte.fecha || empHoy());
+    let fechaCorte = j.corte.fecha || empHoy();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaCorte)) fechaCorte = empHoy();
+    const corte = empCorte(db, fechaCorte);
     j.corte.filas.forEach(f => {
       if (corte.conteos[f.almacen]) corte.conteos[f.almacen][f.material] = Number(f.fisico)||0;
     });
@@ -1067,7 +1079,7 @@ function empGuardarCorte(){
       fisico:v, oracle:(oAlm != null ? oAlm : (corte.oracle[c.mat] != null ? corte.oracle[c.mat] : '')) });
   }));
   if (!filas.length){ showToast('Todavía no cuentas ningún material.'); return; }
-  empPost({ tipo:'corte', fecha:empHoy(), hora:empHoraAhora(), filas:filas })
+  empPost({ tipo:'corte', fecha:empHoy(), hora:empHoraAhora(), quien:empQuien(), filas:filas })
     .then(() => showToast('Corte guardado en la base común: ' + filas.length + ' registros.'))
     .catch(() => showToast('No se pudo guardar en la base común; quedó en este equipo.'));
 }
@@ -1181,6 +1193,10 @@ function renderEmpaque(){
   } else {
     oSt.textContent = 'Todavía no hay instantánea de Oracle en la base común.';
     oSt.style.color = ''; oSt.style.fontWeight = '';
+  }
+  const qInp = document.getElementById('empQuien');
+  if (qInp && document.activeElement !== qInp && !qInp.value){
+    try { qInp.value = localStorage.getItem('trazabilidad-empaque-quien') || ''; } catch(e){}
   }
   const com = document.getElementById('empComentarios');
   if (document.activeElement !== com) com.value = corte.comentarios || '';
@@ -1396,7 +1412,7 @@ function empHandleOracle(file){
     else Object.keys(total).forEach(m =>
       filasO.push({ material:m, codigo:EMP_CODIGO_POR_MAT[m]||'', cantidad:total[m] }));
     empPost({ tipo:'oracle', fecha:empHoy(), hora:empHoraAhora(),
-      ubicacion:ubicacion || '', filas:filasO })
+      ubicacion:ubicacion || '', quien:empQuien(), filas:filasO })
       .then(() => showToast('Instantánea de Oracle compartida en la base común.'))
       .catch(() => showToast('Oracle cargado aquí; no se pudo compartir en la base común.'));
     showToast('Oracle cargado: ' + n + ' de ' + EMP_CATALOGO.length + ' materiales reconocidos' +
@@ -1500,7 +1516,7 @@ function empAgregarTraslado(){
   empPost({ tipo:'traslado', fecha:empHoy(),
     hora:String(ahora.getHours()).padStart(2,'0') + ':' + String(ahora.getMinutes()).padStart(2,'0'),
     material:EMP_CATALOGO[empTrasIdx].mat,
-    codigo:EMP_CODIGO_POR_MAT[EMP_CATALOGO[empTrasIdx].mat]||'', cantidad:cant }).catch(() => {});
+    codigo:EMP_CODIGO_POR_MAT[EMP_CATALOGO[empTrasIdx].mat]||'', cantidad:cant, quien:empQuien() }).catch(() => {});
   inp.value = '';
   renderEmpaque();
   showToast('Traslado registrado: ' + EMP_CATALOGO[empTrasIdx].mat + ' · ' + fmt(cant));
