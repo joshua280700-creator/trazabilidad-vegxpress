@@ -454,6 +454,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
     </div>
 
     <div id="empReportes" style="display:none">
+      <div class="emp-noprint" style="text-align:right;margin-bottom:10px"><button type="button" class="emp-tras-add" onclick="window.print()">Imprimir / PDF</button></div>
       <div class="chart-box"><h3>Para comprar</h3><div id="empCompra"></div></div>
       <div class="chart-box"><h3>Cuadre Almacén IND contra Oracle</h3><div id="empCuadreIND"></div>
       <p class="emp-note">En indirectos no se cuenta físico: esperado = Oracle de Almacén IND del día anterior menos los traslados del día de la instantánea actual. Sube el Oracle de Almacén IND al cierre, ya registrados los traslados. Verde si cuadra, rojo si hay diferencia por verificar.</p></div>
