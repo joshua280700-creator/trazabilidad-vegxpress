@@ -1084,7 +1084,18 @@ function empConsultarCorte(){
     .then(r => r.json()).then(j => {
       const filas = (j && j.corte && j.corte.filas) || [];
       if (!filas.length){ box.textContent = 'Sin corte guardado ese día.'; return; }
+      const tot = {};
+      filas.forEach(f => { if (f.almacen !== 'Huerto Basal') tot[f.material] = (tot[f.material]||0) + (Number(f.fisico)||0); });
+      const criticos = EMP_CATALOGO.filter(c => tot[c.mat] != null && tot[c.mat] <= c.crit);
+      const amarillos = EMP_CATALOGO.filter(c => tot[c.mat] != null && tot[c.mat] > c.crit && tot[c.mat] <= c.amMax);
       let html = '<p><strong>Corte del ' + fecha.split('-').reverse().join('/') + '</strong></p>';
+      html += '<p><strong>Críticos ese día (sin Huerto Basal):</strong> ' + (criticos.length ? criticos.map(c => c.mat + ' ' + fmt(tot[c.mat])).join(' · ') : 'ninguno') + '</p>';
+      html += '<p><strong>En amarillo:</strong> ' + (amarillos.length ? amarillos.map(c => c.mat + ' ' + fmt(tot[c.mat])).join(' · ') : 'ninguno') + '</p>';
+      const maxTot = Math.max(1, ...EMP_CATALOGO.map(c => tot[c.mat]||0));
+      html += '<p><strong>Stock ese día</strong></p>' + EMP_CATALOGO.filter(c => tot[c.mat] != null).map(c => {
+        const col = tot[c.mat] <= c.crit ? '#dc2626' : (tot[c.mat] <= c.amMax ? '#d97706' : '#16a34a');
+        return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:110px;font-size:12px">' + c.mat + '</span><div style="flex:1;background:#e5e7eb;border-radius:6px;height:14px"><div style="width:' + Math.max(2, Math.round(tot[c.mat]/maxTot*100)) + '%;background:' + col + ';height:14px;border-radius:6px"></div></div><strong style="font-size:12px">' + fmt(tot[c.mat]) + '</strong></div>';
+      }).join('');
       EMP_ALMACENES.forEach(a => {
         const delAlm = filas.filter(f => f.almacen === a);
         if (!delAlm.length) return;
