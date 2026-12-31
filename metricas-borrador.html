@@ -1005,7 +1005,7 @@ const EMP_CATALOGO = [
 const EMP_ALMACENES = ['Almacén IND','Producción','Huerto Basal'];
 const EMP_LS = 'trazabilidad-empaque-v1';
 const EMP_API = 'https://script.google.com/macros/s/AKfycbwczeCvGFSvINPDMzi_kDuc9div67nagL0ucUt5IR3ViMyT3r3-owb3L-lkrdXsvusH/exec';
-const EMP_CODIGO_POR_MAT = {'NAYLEA':'A101','IFCO 6413':'A202','IFCO 6423':'A203','GENERICA 40':'A301','BUSHEL 1/2':'A303','BUSHEL 1/4':'A304','ESQ 1.20':'A401','ESQ 1.70':'A402','LAM KRAFT':'A403','TARIMA NAC':'A501','TARIMA EXPO':'A502','TARIMA C/R':'A905','RAFIA BLANCA':'A701','FLEJE VERDE':'A702','EMPLAYE':'A704','FLEJE NEGRO':'A705','RIBBON GRA':'A801','RIBBON CHI':'A802','ETI COLORES':'A803','ETIQUE 3000':'A804','ETIQUE 1500':'A805'};
+const EMP_CODIGO_POR_MAT = {'NAYLEA':'A101','IFCO 6413':'A202','IFCO 6423':'A203','GENERICA 40':'A301','BUSHEL 1/2':'A303','BUSHEL 1/4':'A304','ESQ 1.20':'A401','ESQ 1.70':'A402','LAM KRAFT':'A403','TARIMA NAC':'A501','TARIMA EXPO':'A502','TARIMA C/R':'A505','MORELIA':'A103','LIMONERA':'A904','TARIMA AZUL':'A601','TARIMA SEGUNDA':'A503','TARIMA BARROTE REC':'A905','RAFIA BLANCA':'A701','FLEJE VERDE':'A702','EMPLAYE':'A704','FLEJE NEGRO':'A705','RIBBON GRA':'A801','RIBBON CHI':'A802','ETI COLORES':'A803','ETIQUE 3000':'A804','ETIQUE 1500':'A805'};
 let empOracleRemoto = null, empOraclePedido = false;
 function empPost(data){
   return fetch(EMP_API, { method:'POST', mode:'no-cors',
@@ -1086,14 +1086,14 @@ function empConsultarCorte(){
       if (!filas.length){ box.textContent = 'Sin corte guardado ese día.'; return; }
       const tot = {};
       filas.forEach(f => { if (f.almacen !== 'Huerto Basal') tot[f.material] = (tot[f.material]||0) + (Number(f.fisico)||0); });
-      const criticos = EMP_CATALOGO.filter(c => tot[c.mat] != null && tot[c.mat] <= c.crit);
-      const amarillos = EMP_CATALOGO.filter(c => tot[c.mat] != null && tot[c.mat] > c.crit && tot[c.mat] <= c.amMax);
+      const criticos = EMP_CATALOGO.filter(c => c.crit != null && tot[c.mat] != null && tot[c.mat] <= c.crit);
+      const amarillos = EMP_CATALOGO.filter(c => c.crit != null && tot[c.mat] != null && tot[c.mat] > c.crit && tot[c.mat] <= c.amMax);
       let html = '<p><strong>Corte del ' + fecha.split('-').reverse().join('/') + '</strong></p>';
       html += '<p><strong>Críticos ese día (sin Huerto Basal):</strong> ' + (criticos.length ? criticos.map(c => c.mat + ' ' + fmt(tot[c.mat])).join(' · ') : 'ninguno') + '</p>';
       html += '<p><strong>En amarillo:</strong> ' + (amarillos.length ? amarillos.map(c => c.mat + ' ' + fmt(tot[c.mat])).join(' · ') : 'ninguno') + '</p>';
       const maxTot = Math.max(1, ...EMP_CATALOGO.map(c => tot[c.mat]||0));
       html += '<p><strong>Stock ese día</strong></p>' + EMP_CATALOGO.filter(c => tot[c.mat] != null).map(c => {
-        const col = tot[c.mat] <= c.crit ? '#dc2626' : (tot[c.mat] <= c.amMax ? '#d97706' : '#16a34a');
+        const col = c.crit == null ? '#64748b' : (tot[c.mat] <= c.crit ? '#dc2626' : (tot[c.mat] <= c.amMax ? '#d97706' : '#16a34a'));
         return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:110px;font-size:12px">' + c.mat + '</span><div style="flex:1;background:#e5e7eb;border-radius:6px;height:14px"><div style="width:' + Math.max(2, Math.round(tot[c.mat]/maxTot*100)) + '%;background:' + col + ';height:14px;border-radius:6px"></div></div><strong style="font-size:12px">' + fmt(tot[c.mat]) + '</strong></div>';
       }).join('');
       EMP_ALMACENES.forEach(a => {
@@ -1124,6 +1124,7 @@ function empGuardarCorte(){
 let empAlmacen = EMP_ALMACENES[0], empIdx = 0, empTab = 'contar', empTrasIdx = 0;
 
 function empSemaforo(mat, total){
+  const _c = EMP_CATALOGO.find(c=>c.mat===mat); if (!_c || _c.crit == null) return 'control';
   const c = EMP_CATALOGO.find(x => x.mat === mat);
   if (!c || total == null) return null;
   if (total < c.amMin) return 'rojo';
@@ -1210,7 +1211,7 @@ function renderEmpaque(){
     '<option value="' + i + '">' + c.mat + (corte.conteos[empAlmacen][c.mat] != null ? ' ✓' : '') + '</option>'
   ).join('');
   selContar.value = String(empIdx);
-  document.getElementById('empCrit').textContent = 'Crítico: ' + fmt(cat.crit) + ' · Amarillo ' + fmt(cat.amMin) + ' a ' + fmt(cat.amMax);
+  document.getElementById('empCrit').textContent = cat.crit == null ? 'Sin crítico definido: solo conteo/control.' : 'Crítico: ' + fmt(cat.crit) + ' · Amarillo ' + fmt(cat.amMin) + ' a ' + fmt(cat.amMax);
   const inp = document.getElementById('empInput');
   const val = corte.conteos[empAlmacen][cat.mat];
   if (document.activeElement !== inp) inp.value = val == null ? '' : val;
@@ -1335,7 +1336,7 @@ function empMatchMat(texto){
 const EMP_ORACLE_CODIGOS = {
   'A101':'NAYLEA','A202':'IFCO 6413','A203':'IFCO 6423','A301':'GENERICA 40',
   'A303':'BUSHEL 1/2','A304':'BUSHEL 1/4','A401':'ESQ 1.20','A402':'ESQ 1.70',
-  'A403':'LAM KRAFT','A501':'TARIMA NAC','A502':'TARIMA EXPO','A905':'TARIMA C/R',
+  'A403':'LAM KRAFT','A501':'TARIMA NAC','A502':'TARIMA EXPO','A505':'TARIMA C/R','A905':'TARIMA BARROTE REC','A103':'MORELIA','A904':'LIMONERA','A601':'TARIMA AZUL','A503':'TARIMA SEGUNDA',
   'A701':'RAFIA BLANCA','A702':'FLEJE VERDE','A704':'EMPLAYE','A705':'FLEJE NEGRO',
   'A801':'RIBBON GRA','A802':'RIBBON CHI','A803':'ETI COLORES',
   'A804':'ETIQUE 3000','A805':'ETIQUE 1500'
