@@ -1363,6 +1363,26 @@ function empParseOracle(rows){
   // Formato real de Oracle: código de artículo en la columna A.
   // Solo entran los códigos del catálogo; el producto (chiles) se ignora.
   const hayCodigos = rows.some(r => r && EMP_ORACLE_CODIGOS[String(r[0] == null ? '' : r[0]).trim().toUpperCase()]);
+  // Documento global: cada ubicacion en columnas; se reparte solo.
+  const colsGlobal = {};
+  rows.slice(0,20).forEach(r => { if (!r) return; r.forEach((c,i) => {
+    if (typeof c !== 'string') return;
+    const n = empNorm(c);
+    if (n.includes('MTY') && n.includes('INDIRECT')) colsGlobal['Almacén IND'] = i+2;
+    else if (n.includes('MTY') && n.includes('PRODUCCION')) colsGlobal['Producción'] = i+2;
+    else if (n.includes('SANTA CATARINA') && n.includes('INDIRECT')) colsGlobal['Huerto Basal'] = i+2;
+  }); });
+  if (hayCodigos && Object.keys(colsGlobal).length >= 2){
+    const porAlmG = {}, totalG = {};
+    Object.keys(colsGlobal).forEach(a => porAlmG[a] = {});
+    rows.forEach(r => { if (!r) return;
+      const mat = EMP_ORACLE_CODIGOS[String(r[0] == null ? '' : r[0]).trim().toUpperCase()];
+      if (!mat) return;
+      Object.keys(colsGlobal).forEach(a => { porAlmG[a][mat] = num(r[colsGlobal[a]]) || 0; });
+    });
+    EMP_CATALOGO.forEach(c => totalG[c.mat] = Object.keys(porAlmG).filter(a=>a!=='Huerto Basal').reduce((t,a)=>t+(porAlmG[a][c.mat]||0),0));
+    return { total: totalG, porAlm: porAlmG, ubicacion: null, global: true };
+  }
   if (hayCodigos){
     const colUbic = colsFisico.length ? colsFisico[0] : 5;
     const colTotal = colsFisico.length ? colsFisico[colsFisico.length-1] : 12;
@@ -1419,7 +1439,7 @@ function empHandleOracle(file){
   const st = document.getElementById('oracleStatus');
   st.textContent = 'Leyendo ' + file.name + '…';
   const done = rows => {
-    const { total, porAlm, ubicacion } = empParseOracle(rows);
+    const { total, porAlm, ubicacion, global } = empParseOracle(rows);
     const mats = new Set(Object.keys(total));
     Object.values(porAlm).forEach(o => Object.keys(o).forEach(m => mats.add(m)));
     const n = mats.size;
@@ -1431,14 +1451,14 @@ function empHandleOracle(file){
     corte.oracle = total; corte.oracleAlm = porAlm; corte.oracleNombre = file.name;
     corte.oracleUbicacion = ubicacion || null;
     corte.oracleFecha = empHoy(); corte.oracleHora = empHoraAhora();
-    if (ubicacion === 'Almacén IND'){
+    if (global || ubicacion === 'Almacén IND'){
       const prevIND = corte.oracleIND;
       const trasLocal = {};
       empTrasDia(db, empHoy()).forEach(t => { trasLocal[t.mat] = (trasLocal[t.mat]||0) + t.cant; });
       corte.oracleIND = {
         actual: { fecha: empHoy(), hora: corte.oracleHora,
-          filas: Object.keys(porAlm[ubicacion] || {}).map(m =>
-            ({ material:m, codigo:EMP_CODIGO_POR_MAT[m]||'', cantidad:porAlm[ubicacion][m] })) },
+          filas: Object.keys(porAlm['Almacén IND'] || {}).map(m =>
+            ({ material:m, codigo:EMP_CODIGO_POR_MAT[m]||'', cantidad:porAlm['Almacén IND'][m] })) },
         anterior: (prevIND && prevIND.actual && prevIND.actual.fecha < empHoy())
           ? prevIND.actual : (prevIND ? prevIND.anterior : null),
         traslados: trasLocal };
@@ -1449,10 +1469,18 @@ function empHandleOracle(file){
       filasO.push({ material:m, codigo:EMP_CODIGO_POR_MAT[m]||'', cantidad:porAlm[ubicacion][m] }));
     else Object.keys(total).forEach(m =>
       filasO.push({ material:m, codigo:EMP_CODIGO_POR_MAT[m]||'', cantidad:total[m] }));
-    empPost({ tipo:'oracle', fecha:empHoy(), hora:empHoraAhora(),
-      ubicacion:ubicacion || '', quien:empQuien(), filas:filasO })
-      .then(() => showToast('Instantánea de Oracle compartida en la base común.'))
-      .catch(() => showToast('Oracle cargado aquí; no se pudo compartir en la base común.'));
+    if (global){
+      Promise.all(Object.keys(porAlm).map(a => empPost({ tipo:'oracle', fecha:empHoy(), hora:empHoraAhora(),
+        ubicacion:a, quien:empQuien(),
+        filas:Object.keys(porAlm[a]).map(m => ({ material:m, codigo:EMP_CODIGO_POR_MAT[m]||'', cantidad:porAlm[a][m] })) })))
+        .then(() => showToast('Documento global repartido: Almacén IND, Producción y Huerto Basal en la base común.'))
+        .catch(() => showToast('Oracle cargado aquí; no se pudo compartir en la base común.'));
+    } else {
+      empPost({ tipo:'oracle', fecha:empHoy(), hora:empHoraAhora(),
+        ubicacion:ubicacion || '', quien:empQuien(), filas:filasO })
+        .then(() => showToast('Instantánea de Oracle compartida en la base común.'))
+        .catch(() => showToast('Oracle cargado aquí; no se pudo compartir en la base común.'));
+    }
     showToast('Oracle cargado: ' + n + ' de ' + EMP_CATALOGO.length + ' materiales reconocidos' +
       (ubicacion ? ' · ' + ubicacion : '') + '.');
   };
